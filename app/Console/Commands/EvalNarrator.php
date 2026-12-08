@@ -134,6 +134,7 @@ final class EvalNarrator extends Command
             (int) $b['totalChapters'],
             $previous,
             isset($b['chosenOption']) ? (string) $b['chosenOption'] : null,
+            isset($b['audienceWish']) ? (string) $b['audienceWish'] : null,
         );
     }
 }

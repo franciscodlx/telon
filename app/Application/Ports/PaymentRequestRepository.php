@@ -19,6 +19,12 @@ interface PaymentRequestRepository
 
     public function findByProviderTransactionId(string $transactionId): ?PaymentRequest;
 
+    /** El primer encargo pagado para la opción que ganó: es el que cumple el siguiente capítulo. */
+    public function firstPaidWish(string $chapterId, string $optionKey): ?string;
+
+    /** @return list<array{optionKey: string, wish: string}> Encargos en juego de un capítulo, en orden de pago. */
+    public function listPaidWishes(string $chapterId): array;
+
     /**
      * Cobros que vale la pena conciliar: QR que expiraron después de $since (pueden tener pagos
      * sin aviso) y notificaciones aún sin pagar.

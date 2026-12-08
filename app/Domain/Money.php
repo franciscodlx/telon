@@ -46,6 +46,11 @@ final readonly class Money
         return new self($this->cents + $other->cents);
     }
 
+    public function times(int $factor): self
+    {
+        return new self($this->cents * $factor);
+    }
+
     public function isZero(): bool
     {
         return $this->cents === 0;

@@ -40,6 +40,8 @@ final class Chapter
         private ?CloseReason $closeReason,
         public readonly \DateTimeImmutable $createdAt,
         array $tallies = [],
+        /** Encargo del público que este capítulo cumple (si la opción ganadora tenía uno). */
+        public readonly ?string $wish = null,
     ) {
         if ($number < 1) {
             throw new DomainError('El número de capítulo empieza en 1');
@@ -68,6 +70,7 @@ final class Chapter
         \DateTimeImmutable $now,
         ?int $voteSeconds = null,
         ?Money $goal = null,
+        ?string $wish = null,
     ): array {
         $isFinal = $options === [];
         if (! $isFinal && count($options) < 2) {
@@ -77,10 +80,10 @@ final class Chapter
         $chapter = new self(
             $id, $showId, $number, $title, $text, $options,
             $isFinal ? ChapterStatus::Final : ChapterStatus::Voting,
-            $endsAt, $isFinal ? null : $goal, null, null, $now,
+            $endsAt, $isFinal ? null : $goal, null, null, $now, [], $wish,
         );
 
-        return [$chapter, new ChapterOpened($showId, $id, $number, $title, $text, $options, $endsAt, $isFinal, $now)];
+        return [$chapter, new ChapterOpened($showId, $id, $number, $title, $text, $options, $endsAt, $isFinal, $now, $wish)];
     }
 
     public function status(): ChapterStatus

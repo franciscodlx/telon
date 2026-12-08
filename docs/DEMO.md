@@ -21,8 +21,9 @@
 | 0:00 | Escenario: título, ilustración, capítulo 1 narrado por voz con subtítulos | «¿Y si la historia la escribiera quien paga? Esta noche ustedes deciden cómo sigue, y cada voto es un pago CoDi real.» |
 | 0:25 | Tres QR, uno por opción (●A ▲B ■C) | «Abran la app de su banco, escaneen la opción que quieran: $10. Sin app ni registro: CoDi.» |
 | 0:40 | Avisos «Voto de $10 para B», barras subiendo, campanitas, la música cambia de modo con la puntera, el mural se llena de figuras | «Cada pago lo confirma nuestro servidor con Pey antes de contar. Si el banco manda el aviso dos veces, cuenta una.» |
+| 1:10 | Un celular vota B **con encargo**: «que aparezca un perro astronauta» → la pantalla lo anuncia en «Encargos en juego» | «¿Quieren más que votar? Paguen un encargo. Muse lo revisa antes de cobrar, y si su opción gana, la historia lo cumple.» |
 | 1:30 | Operador: **Cerrar votación ahora** (o llega la meta). Fanfarria. «La sala eligió B…» | «Ganó la B. Ahora Muse, el modelo de Meta, escribe el siguiente capítulo siguiendo su decisión.» |
-| 1:45 | «Muse está escribiendo el capítulo 2…» → aparece y se narra; luego su ilustración | «Si Muse fallara, un narrador de respaldo toma la palabra: la función nunca se queda en silencio.» |
+| 1:45 | «Muse está escribiendo el capítulo 2…» → aparece con «Encargo del público», se narra; luego su ilustración | «Si Muse fallara, un narrador de respaldo toma la palabra: la función nunca se queda en silencio.» |
 | 2:10 | Operador: Notificaciones del banco (Voto contado) y Estado de los servicios | «Probamos 1,051 pagos en 30 s con avisos repetidos: cada uno contó exactamente una vez, auditado.» |
 | 2:30 | Celular: «¡Tu voto por B contó!», letra grande, «Escuchar capítulo» | «Accesible: letra + figura + color, voz y subtítulos, tamaño de letra, teclado y lector de pantalla (WCAG 2.2 AA).» |
 | 2:45 | Celular al final: la historia completa + el mural, **Compartir la historia** | «Y al final, cada quien se lleva la historia que pagó.» |
@@ -35,6 +36,7 @@
 | Se cae el internet del lugar | Hotspot del celular en la laptop del proyector | Nada: la pantalla se reconecta y se pone al día con la bitácora |
 | El WebSocket está bloqueado (red del lugar) | Nada: la pantalla sondea cada 2 s sola («Actualizando cada 2 s») | Igual, con 1–2 s de retraso |
 | Alguien no tiene CoDi | Que vote desde el celular con **«Con tarjeta»** (liga de pago de Pey) | Su voto aparece igual que uno CoDi |
+| Muse tarda al revisar un encargo | Nada: a los 8 s decide la lista guionada | El encargo pasa (o se rechaza con una razón amable) |
 | Un pago no aparece | Operador → **Conciliar con Pey** (también corre sola cada 30 s) | El voto aparece en segundos |
 | Muse tarda o falla | Nada: escribe el guion de respaldo; «Reintentar escritura» si hiciera falta | Un capítulo, siempre |
 | Muse Image falla | Nada: el capítulo sigue sin imagen | Texto y mural sin fondo |
@@ -42,10 +44,11 @@
 
 ## Números para el jurado
 
-- 190 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 27 Vitest, 44 Playwright con
+- 216 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 27 Vitest, 48 Playwright con
   axe en claro/oscuro, escritorio/celular.
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.
+- Encargos del público (caso 15): Muse modera antes de cobrar; si la opción gana, la historia lo cumple.
 - Tres formas de pagar (QR CoDi, cobro al celular, tarjeta por liga de pago): nadie se queda sin votar.
 - Tres capas de idempotencia (bandeja `webhook-id`, libro por `transactionId`, capítulo único por número),
   confirmación con `GET /transaction` antes de contar, conciliación cada 30 s.

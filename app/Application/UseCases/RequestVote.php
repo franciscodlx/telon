@@ -13,10 +13,13 @@ use App\Application\Ports\PaymentGateway;
 use App\Application\Ports\PaymentLinkCharge;
 use App\Application\Ports\PaymentRequestRepository;
 use App\Application\Ports\ShowRepository;
+use App\Application\Ports\WishModerator;
 use App\Domain\DomainError;
 use App\Domain\PaymentChannel;
 use App\Domain\PaymentRequest;
 use App\Domain\Phone;
+use App\Domain\Show;
+use App\Domain\Wish;
 
 /**
  * Emite el cobro CoDi para votar por una opción.
@@ -39,9 +42,12 @@ final readonly class RequestVote
         private int $chargeTtlSeconds,
         /** URL pública de la app: la liga de pago regresa a la página de voto. */
         private string $publicUrl = 'http://localhost',
+        private ?WishModerator $moderator = null,
+        /** Un encargo cuesta lo que N votos (ADR 0017). */
+        private int $wishPriceMultiplier = 3,
     ) {}
 
-    public function execute(string $chapterId, string $optionKey, PaymentChannel $channel, ?string $phone = null): VoteTicket
+    public function execute(string $chapterId, string $optionKey, PaymentChannel $channel, ?string $phone = null, ?string $wish = null): VoteTicket
     {
         $chapter = $this->chapters->find($chapterId) ?? throw NotFound::of('el capítulo', $chapterId);
         if (! $chapter->isVoting()) {
@@ -50,6 +56,9 @@ final readonly class RequestVote
         $option = $chapter->option($optionKey);
         $show = $this->shows->find($chapter->showId) ?? throw NotFound::of('la función', $chapter->showId);
         $now = $this->clock->now();
+
+        $approvedWish = $wish === null || trim($wish) === '' ? null : $this->reviewWish($wish, $channel, $show);
+        $price = $approvedWish === null ? $show->votePrice : $show->votePrice->times($this->wishPriceMultiplier);
 
         if ($channel === PaymentChannel::CodiQr) {
             $existing = $this->requests->findUsableQr($chapter->id, $option->key, $now);
@@ -64,7 +73,7 @@ final readonly class RequestVote
         $id = $this->ids->newId();
         $numRef = $this->ids->numericRef();
         $charge = new CodiCharge(
-            amount: $show->votePrice,
+            amount: $price,
             concept: self::concept($chapter->number, $option->key, $numRef),
             numRef: $numRef,
             expiresInSeconds: $this->chargeTtlSeconds,
@@ -76,7 +85,7 @@ final readonly class RequestVote
         if ($channel === PaymentChannel::PaymentLink) {
             $voteUrl = rtrim($this->publicUrl, '/').'/v/'.rawurlencode($show->id);
             $link = $this->gateway->createPaymentLink(new PaymentLinkCharge(
-                amount: $show->votePrice,
+                amount: $price,
                 clientReferenceId: $id,
                 successUrl: $voteUrl.'?voto='.rawurlencode($id),
                 backUrl: $voteUrl,
@@ -100,13 +109,32 @@ final readonly class RequestVote
         }
 
         $request = new PaymentRequest(
-            $id, $show->id, $chapter->id, $option->key, $channel, $show->votePrice, $numRef,
+            $id, $show->id, $chapter->id, $option->key, $channel, $price, $numRef,
             $codiQrId, $transactionId, $qrString, $parsedPhone?->masked(), false,
-            $now->modify("+{$this->chargeTtlSeconds} seconds"), $now, $paymentLinkId, $paymentUrl,
+            $now->modify("+{$this->chargeTtlSeconds} seconds"), $now, $paymentLinkId, $paymentUrl, $approvedWish,
         );
         $this->requests->save($request);
 
         return new VoteTicket($request, $option);
+    }
+
+    /** Revisa el encargo antes de cobrar: si no es apto, no hay cargo. */
+    private function reviewWish(string $raw, PaymentChannel $channel, Show $show): string
+    {
+        if (! $channel->isPersonal()) {
+            // El QR de la pantalla lo comparte toda la sala: un encargo es de una persona.
+            throw new DomainError('El encargo se paga con cobro al celular o con tarjeta, no con el QR de la pantalla');
+        }
+        $wish = Wish::parse($raw);
+        if ($this->moderator === null) {
+            throw new DomainError('Los encargos no están disponibles en esta función');
+        }
+        $review = $this->moderator->review($wish, $show->title, $show->premise);
+        if (! $review->approved) {
+            throw new DomainError("Tu encargo no pasó la revisión: {$review->reason}");
+        }
+
+        return $wish->text;
     }
 
     public static function concept(int $chapterNumber, string $optionKey, string $numRef): string

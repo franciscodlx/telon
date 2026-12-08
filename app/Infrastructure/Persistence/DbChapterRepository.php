@@ -34,6 +34,7 @@ final readonly class DbChapterRepository implements ChapterRepository
             'decided_key' => $chapter->decidedKey(),
             'close_reason' => $chapter->closeReason()?->value,
             'created_at' => Time::toDb($chapter->createdAt),
+            'wish' => $chapter->wish,
         ]], ['id'], ['status', 'decided_key', 'close_reason']);
     }
 
@@ -107,6 +108,7 @@ final readonly class DbChapterRepository implements ChapterRepository
                 closeReason: $row->close_reason === null ? null : CloseReason::from((string) $row->close_reason),
                 createdAt: Time::required($row->created_at),
                 tallies: $byKey,
+                wish: $row->wish === null ? null : (string) $row->wish,
             );
         })->all());
     }

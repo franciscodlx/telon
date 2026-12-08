@@ -33,6 +33,7 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
             'created_at' => Time::toDb($request->createdAt),
             'payment_link_id' => $request->paymentLinkId,
             'payment_url' => $request->paymentUrl,
+            'wish' => $request->wish,
         ]], ['id'], ['paid']);
     }
 
@@ -75,6 +76,33 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
             ->all());
     }
 
+    public function firstPaidWish(string $chapterId, string $optionKey): ?string
+    {
+        $wish = $this->db->table('payment_requests')
+            ->where('chapter_id', $chapterId)
+            ->where('option_key', $optionKey)
+            ->where('paid', true)
+            ->whereNotNull('wish')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->value('wish');
+
+        return $wish === null ? null : (string) $wish;
+    }
+
+    public function listPaidWishes(string $chapterId): array
+    {
+        return array_values($this->db->table('payment_requests')
+            ->where('chapter_id', $chapterId)
+            ->where('paid', true)
+            ->whereNotNull('wish')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['option_key', 'wish'])
+            ->map(fn (\stdClass $r): array => ['optionKey' => (string) $r->option_key, 'wish' => (string) $r->wish])
+            ->all());
+    }
+
     private function first(string $column, string $value): ?PaymentRequest
     {
         $row = $this->db->table('payment_requests')->where($column, $value)->first();
@@ -101,6 +129,7 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
             createdAt: Time::required($row->created_at),
             paymentLinkId: $row->payment_link_id === null ? null : (string) $row->payment_link_id,
             paymentUrl: $row->payment_url === null ? null : (string) $row->payment_url,
+            wish: $row->wish === null ? null : (string) $row->wish,
         );
     }
 }

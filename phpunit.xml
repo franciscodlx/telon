@@ -42,6 +42,7 @@
         <env name="ANTHROPIC_API_KEY" value="" force="true"/>
         <env name="MODEL_API_KEY" value="" force="true"/>
         <env name="ILLUSTRATOR" value="none" force="true"/>
+        <env name="WISH_MODERATOR" value="scripted" force="true"/>
         <env name="APP_URL" value="http://localhost" force="true"/>
     </php>
 </phpunit>

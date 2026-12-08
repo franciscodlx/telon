@@ -15,6 +15,7 @@ export function ticketFromStatus(show: ShowView, s: VoteStatus): VoteTicket | nu
     codiQrId: null,
     phone: null,
     paymentUrl: null,
+    wish: s.wish,
     numRef: '',
     expiresAt: s.expiresAt,
   };

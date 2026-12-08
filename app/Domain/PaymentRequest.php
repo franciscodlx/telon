@@ -30,6 +30,8 @@ final readonly class PaymentRequest
         public ?string $paymentLinkId = null,
         /** Página de pago de Pey a la que se manda el celular (solo canal LINK). */
         public ?string $paymentUrl = null,
+        /** Encargo ya moderado que se pagó junto con el voto (solo cobros personales). */
+        public ?string $wish = null,
     ) {}
 
     public function isUsableAt(\DateTimeImmutable $now): bool
@@ -42,7 +44,7 @@ final readonly class PaymentRequest
         return new self(
             $this->id, $this->showId, $this->chapterId, $this->optionKey, $this->channel, $this->amount,
             $this->numRef, $this->codiQrId, $this->providerTransactionId, $this->qrString, $this->phoneMasked,
-            true, $this->expiresAt, $this->createdAt, $this->paymentLinkId, $this->paymentUrl,
+            true, $this->expiresAt, $this->createdAt, $this->paymentLinkId, $this->paymentUrl, $this->wish,
         );
     }
 }

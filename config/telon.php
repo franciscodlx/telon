@@ -47,6 +47,14 @@ return [
         'effort' => env('STORY_EFFORT', 'low'),
     ],
 
+    // Encargos del público (ADR 0017): idea corta pagada junto con el voto; se cumple si su opción gana.
+    // moderator: muse (revisa con IA, respaldo guionado si falla) · scripted: lista sin red · none: sin encargos.
+    'wishes' => [
+        'moderator' => env('WISH_MODERATOR', 'scripted'),
+        'price_multiplier' => (int) env('WISH_PRICE_MULTIPLIER', 3),
+        'timeout_seconds' => (float) env('WISH_MODERATOR_TIMEOUT_SECONDS', 8),
+    ],
+
     // Límite de cobros que un mismo IP puede pedir por minuto (en un foro muchos celulares comparten red).
     'vote_rate_per_minute' => (int) env('TELON_VOTE_RATE_PER_MINUTE', 60),
 

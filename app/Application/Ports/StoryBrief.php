@@ -15,6 +15,8 @@ final readonly class StoryBrief
         public int $totalChapters,
         public array $previous,
         public ?string $chosenOption,
+        /** Encargo del público (moderado y pagado) que este capítulo debe cumplir. */
+        public ?string $audienceWish = null,
     ) {}
 
     public function isFinal(): bool

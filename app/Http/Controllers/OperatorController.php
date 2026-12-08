@@ -42,6 +42,7 @@ final class OperatorController
             'pey' => $state('pey', ['mode' => TelonServiceProvider::isLive() ? 'live' : 'simulator']),
             'narrator' => $state('narrator', ['writer' => (string) config('telon.story.writer')]),
             'illustrator' => $state('illustrator', ['driver' => (string) config('telon.illustrations.driver')]),
+            'moderator' => $state('moderator', ['driver' => (string) config('telon.wishes.moderator')]),
             'realtime' => (string) config('broadcasting.default'),
         ]);
     }

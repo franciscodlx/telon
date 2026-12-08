@@ -19,6 +19,7 @@ final class VoteController
             $request->string('option')->toString(),
             $request->channel(),
             $request->filled('phone') ? $request->string('phone')->toString() : null,
+            $request->filled('wish') ? $request->string('wish')->toString() : null,
         );
 
         return response()->json($ticket->toArray(), 201);

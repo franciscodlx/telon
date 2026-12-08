@@ -7,6 +7,7 @@ import { FinishedStory } from '../components/FinishedStory';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
 import { Tallies } from '../components/Tallies';
+import { WishesInPlay, WishFulfilled } from '../components/Wishes';
 import { VotingClock } from '../components/VotingClock';
 import { announce } from '../lib/announcer';
 import { describeEvent } from '../lib/events';
@@ -41,6 +42,11 @@ export function Stage({ showId }: { showId: string }) {
         const cheer = { id: e.sequence, text, optionKey: (typeof key === 'string' ? key : null) as OptionKey | null };
         setCheers((list) => [cheer, ...list].slice(0, 4));
         if (cheer.optionKey) sound.current?.chime(cheer.optionKey, Number(e.payload['amountCents'] ?? 0));
+      }
+      if (e.type === 'WishPaid') {
+        const key = e.payload['optionKey'];
+        setCheers((list) => [{ id: e.sequence, text, optionKey: (typeof key === 'string' ? key : null) as OptionKey | null }, ...list].slice(0, 4));
+        narrator.say([text]);
       }
       if (e.type === 'VotingClosed') {
         const winner = (e.payload['winner'] as { key?: OptionKey } | undefined)?.key;
@@ -156,6 +162,7 @@ function ChapterText({ chapter }: { chapter: ChapterView }) {
       <ChapterIllustration chapter={chapter} eager />
       <p className="eyebrow">{chapter.options.length ? `Capítulo ${chapter.number}` : 'Final'}</p>
       <h2 id={`cap-${chapter.id}`}>{chapter.title}</h2>
+      <WishFulfilled chapter={chapter} />
       {chapter.text.split(/\n+/).map((p, i) => (
         <p key={i}>{p}</p>
       ))}
@@ -183,6 +190,7 @@ function VotingStage({ show, chapter }: { show: ShowView; chapter: ChapterView }
         </div>
         <h3 className="section-title">Cómo va</h3>
         <Tallies chapter={chapter} />
+        <WishesInPlay show={show} />
         <div className="phone-cta">
           <Qr value={voteUrl} label={`Código QR para votar desde el celular: ${voteUrl}`} size={96} />
           <p>

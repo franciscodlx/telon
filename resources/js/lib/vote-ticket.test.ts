@@ -15,6 +15,7 @@ const status = (over: Partial<VoteStatus> = {}): VoteStatus => ({
   optionKey: 'b',
   paid: true,
   amountLabel: '$10.00 MXN',
+  wish: null,
   expired: false,
   expiresAt: '2026-12-08T20:00:00Z',
   ...over,

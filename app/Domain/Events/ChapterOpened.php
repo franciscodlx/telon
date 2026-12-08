@@ -19,6 +19,7 @@ final readonly class ChapterOpened implements DomainEvent
         public ?\DateTimeImmutable $votingEndsAt,
         public bool $isFinal,
         private \DateTimeImmutable $occurredAt,
+        public ?string $wish = null,
     ) {}
 
     public function showId(): string
@@ -46,6 +47,7 @@ final readonly class ChapterOpened implements DomainEvent
             'options' => array_map(fn (StoryOption $o): array => $o->toArray(), $this->options),
             'votingEndsAt' => $this->votingEndsAt?->format(DATE_ATOM),
             'isFinal' => $this->isFinal,
+            'wish' => $this->wish,
         ];
     }
 }

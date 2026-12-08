@@ -26,6 +26,7 @@ final readonly class VoteTicket
             'codiQrId' => $this->request->codiQrId,
             'phone' => $this->request->phoneMasked,
             'paymentUrl' => $this->request->paymentUrl,
+            'wish' => $this->request->wish,
             'numRef' => $this->request->numRef,
             'expiresAt' => $this->request->expiresAt->format(DATE_ATOM),
         ];

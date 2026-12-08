@@ -17,6 +17,8 @@ export function describeEvent(e: StoryEvent): string {
         : `Capítulo ${num(p['number'])}: «${str(p['title'])}». Ya se puede votar.`;
     case 'VoteCounted':
       return `Voto de ${formatCents(num(p['amountCents']))} para la opción ${letter(p['optionKey'])}.`;
+    case 'WishPaid':
+      return `Nuevo encargo para la opción ${letter(p['optionKey'])}: «${str(p['wish'])}». Se cumple si gana.`;
     case 'LateSupportReceived':
       return `Apoyo de ${formatCents(num(p['amountCents']))} después del cierre (no cambia la decisión).`;
     case 'VotingClosed': {

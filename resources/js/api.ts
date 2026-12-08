@@ -28,6 +28,13 @@ export interface ChapterView {
   raisedCents: number;
   /** Tiene ilustración en /media/chapters/{id} (Muse Image o cartel guionado). */
   illustrated?: boolean;
+  /** Encargo del público que este capítulo cumple (ADR 0017). */
+  wish?: string | null;
+}
+
+export interface WishInPlay {
+  optionKey: OptionKey;
+  wish: string;
 }
 
 export interface ShowView {
@@ -39,6 +46,10 @@ export interface ShowView {
   votePriceCents: number;
   votePriceLabel: string;
   goalCents: number | null;
+  wishesEnabled: boolean;
+  wishPriceCents: number;
+  wishPriceLabel: string;
+  wishes: WishInPlay[];
   voteSeconds: number | null;
   maxChapters: number;
   raisedCents: number;
@@ -70,6 +81,7 @@ export interface VoteTicket {
   phone: string | null;
   /** Página de pago con tarjeta de Pey (canal LINK). */
   paymentUrl: string | null;
+  wish: string | null;
   numRef: string;
   expiresAt: string;
 }
@@ -81,6 +93,7 @@ export interface VoteStatus {
   optionKey: OptionKey;
   paid: boolean;
   amountLabel: string;
+  wish: string | null;
   expired: boolean;
   expiresAt: string;
 }
@@ -149,11 +162,12 @@ export const api = {
   show: (showId: string) => call<ShowView>('GET', `/shows/${id(showId)}`),
   events: (showId: string, after: number) =>
     call<{ events: StoryEvent[] }>('GET', `/shows/${id(showId)}/events?after=${after}`),
-  requestVote: (chapterId: string, option: OptionKey, channel: Channel, phone?: string) =>
+  requestVote: (chapterId: string, option: OptionKey, channel: Channel, phone?: string, wish?: string) =>
     call<VoteTicket>('POST', `/chapters/${id(chapterId)}/votes`, {
       option,
       channel,
       ...(phone ? { phone } : {}),
+      ...(wish ? { wish } : {}),
     }),
   voteStatus: (paymentRequestId: string) => call<VoteStatus>('GET', `/votes/${id(paymentRequestId)}`),
   simulatePayment: (paymentRequestId: string) =>
@@ -219,6 +233,7 @@ export interface Health {
   pey: ServiceState & { mode: 'live' | 'simulator' };
   narrator: ServiceState & { writer: string };
   illustrator: ServiceState & { driver: string };
+  moderator: ServiceState & { driver: string };
   realtime: string;
 }
 

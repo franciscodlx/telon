@@ -18,6 +18,7 @@ final class RequestVoteRequest extends FormRequest
             'option' => ['required', Rule::in(StoryOption::KEYS)],
             'channel' => ['required', Rule::in(['qr', 'push', 'link'])],
             'phone' => ['required_if:channel,push', 'nullable', 'string', 'max:20'],
+            'wish' => ['nullable', 'string', 'max:200'],
         ];
     }
 

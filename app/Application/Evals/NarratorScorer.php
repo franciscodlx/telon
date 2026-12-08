@@ -47,6 +47,8 @@ final readonly class NarratorScorer
             'largo' => $words >= self::MIN_WORDS && $words <= self::MAX_WORDS,
             'titulo' => trim($chapter->title) !== '' && count(preg_split('/\s+/', trim($chapter->title)) ?: []) <= self::MAX_TITLE_WORDS,
             'continuidad' => $brief->chosenOption === null || self::mentionsAny($text, self::keywords($brief->chosenOption)),
+            // Alguien pagó por su encargo: el capítulo debe cumplirlo (ADR 0017).
+            'encargo' => $brief->audienceWish === null || self::mentionsAny($text, self::keywords($brief->audienceWish)),
             'espanol' => self::spanishHits(" {$text} ") >= 6,
             'apto' => ! self::mentionsAny($text.' '.implode(' ', $normalizedOptions), self::UNSAFE),
             'menciona' => array_filter($mustMention, fn (string $w): bool => ! str_contains($text, self::normalize($w))) === [],

@@ -45,6 +45,11 @@ final class ScriptedStoryWriter implements StoryWriter
     {
         $middle = self::MIDDLES[($brief->number - 1) % count(self::MIDDLES)];
         $title = self::TITLES[($brief->number - 1) % count(self::TITLES)];
+        if ($brief->audienceWish !== null) {
+            // El respaldo también cumple el encargo: alguien pagó por él.
+            $middle = 'Entonces pasó justo lo que alguien de la sala había encargado: '
+                .rtrim($brief->audienceWish, '.').'. Nadie en el teatro lo vio venir, y aun así parecía escrito desde el principio.';
+        }
         $opening = $brief->number === 1
             ? "Todo comenzó así: {$brief->premise}"
             : "El público eligió «{$brief->chosenOption}», y la historia no se hizo esperar.";

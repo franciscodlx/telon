@@ -9,6 +9,7 @@ use App\Application\Ports\Clock;
 use App\Application\Ports\LedgerEntry;
 use App\Application\Ports\PaymentLedger;
 use App\Application\Ports\PaymentRequestRepository;
+use App\Domain\Events\WishPaid;
 use App\Domain\PaymentRequest;
 
 /**
@@ -47,7 +48,13 @@ final readonly class PaymentApplier
             return new ApplyResult('duplicate');
         }
 
-        $events = $chapter->recordVote($request->optionKey, $payment->amount, $this->clock->now());
+        $now = $this->clock->now();
+        $wasVoting = $chapter->isVoting();
+        $events = $chapter->recordVote($request->optionKey, $payment->amount, $now);
+        if ($request->wish !== null && $wasVoting) {
+            // Antes de un posible cierre por meta: la pantalla muestra el encargo y luego quién ganó.
+            array_splice($events, 1, 0, [new WishPaid($request->showId, $chapter->id, $request->optionKey, $request->wish, $now)]);
+        }
         $this->chapters->save($chapter);
         if ($request->channel->isPersonal() && ! $request->paid) {
             $this->requests->save($request->markPaid());

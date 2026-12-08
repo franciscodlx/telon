@@ -22,6 +22,8 @@ use App\Application\Ports\ShowRepository;
 use App\Application\Ports\StoryWriter;
 use App\Application\Ports\UnitOfWork;
 use App\Application\Ports\WebhookInbox;
+use App\Application\Ports\WishModerator;
+use App\Application\UseCases\GetShowView;
 use App\Application\UseCases\HandlePaymentNotification;
 use App\Application\UseCases\ReconcilePayments;
 use App\Application\UseCases\RequestVote;
@@ -53,6 +55,9 @@ use App\Infrastructure\Story\ScriptedStoryWriter;
 use App\Infrastructure\System\CacheServiceHealth;
 use App\Infrastructure\System\SystemClock;
 use App\Infrastructure\System\UlidGenerator;
+use App\Infrastructure\Wishes\FallbackWishModerator;
+use App\Infrastructure\Wishes\MuseWishModerator;
+use App\Infrastructure\Wishes\ScriptedWishModerator;
 use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -153,6 +158,17 @@ final class TelonServiceProvider extends ServiceProvider
             'claude' => new FallbackStoryWriter($app->make(ClaudeStoryWriter::class), new ScriptedStoryWriter, Log::channel(), $app->make(ServiceHealth::class)),
             default => new ScriptedStoryWriter,
         });
+        $this->app->bind(MuseWishModerator::class, fn (Application $app) => new MuseWishModerator(
+            $app->make(Http::class),
+            (string) config('telon.story.muse.api_key'),
+            (string) config('telon.story.muse.base_url'),
+            (string) config('telon.story.muse.model'),
+            (float) config('telon.wishes.timeout_seconds'),
+        ));
+        $this->app->bind(WishModerator::class, fn (Application $app) => match (config('telon.wishes.moderator')) {
+            'muse' => new FallbackWishModerator($app->make(MuseWishModerator::class), new ScriptedWishModerator, Log::channel(), $app->make(ServiceHealth::class)),
+            default => new ScriptedWishModerator,
+        });
         $this->app->singleton(AnthropicClient::class, fn () => new AnthropicClient(requestOptions: [
             'transporter' => new GuzzleClient(['timeout' => (float) config('telon.story.timeout_seconds'), 'connect_timeout' => 5]),
             'maxRetries' => 1,
@@ -161,6 +177,12 @@ final class TelonServiceProvider extends ServiceProvider
         // Escalares de configuración para los casos de uso (binding contextual).
         $this->app->when(RequestVote::class)->needs('$chargeTtlSeconds')->giveConfig('telon.pey.charge_ttl_seconds');
         $this->app->when(RequestVote::class)->needs('$publicUrl')->giveConfig('app.url');
+        $this->app->when(RequestVote::class)->needs('$wishPriceMultiplier')->giveConfig('telon.wishes.price_multiplier');
+        $this->app->when(RequestVote::class)->needs(WishModerator::class)->give(fn (Application $app) => config('telon.wishes.moderator') === 'none'
+            ? null
+            : $app->make(WishModerator::class));
+        $this->app->when(GetShowView::class)->needs('$wishPriceMultiplier')->giveConfig('telon.wishes.price_multiplier');
+        $this->app->when(GetShowView::class)->needs('$wishesEnabled')->give(fn () => config('telon.wishes.moderator') !== 'none');
         $this->app->when(HandlePaymentNotification::class)->needs('$confirmWithProvider')->giveConfig('telon.pey.confirm_with_provider');
         $this->app->when(ReconcilePayments::class)->needs('$graceSeconds')->giveConfig('telon.pey.reconcile_grace_seconds');
         $this->app->when(ReconcilePayments::class)->needs('$onError')->give(fn () => function (PaymentRequest $request, \Throwable $e): void {

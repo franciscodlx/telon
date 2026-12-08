@@ -77,13 +77,13 @@ deploy/load/run.sh  # carga con k6 sobre la imagen de producción (simulador) + 
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **190 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **216 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
-- **27 pruebas** Vitest (formato, narración, eventos, mural, reglas de música, regreso del pago) y **44 E2E** Playwright (escritorio +
-  celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, voto con tarjeta, WebSocket y respaldo por
+- **27 pruebas** Vitest (formato, narración, eventos, mural, reglas de música, regreso del pago) y **48 E2E** Playwright (escritorio +
+  celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, voto con tarjeta, encargos, WebSocket y respaldo por
   sondeo, mural en vivo, música, final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
-- **Evals del narrador** (`evals/narrator.jsonl`, 8 casos × 10 criterios, gate ≥ 0.9; ADR 0011).
+- **Evals del narrador** (`evals/narrator.jsonl`, 9 casos × 11 criterios, incluye cumplir el encargo, gate ≥ 0.9; ADR 0011).
 - Husky: `commit-msg` → commitlint (Conventional Commits en español) · `pre-commit` → lint-staged (Pint) + `composer check`.
 
 ## API
@@ -130,6 +130,9 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 7. ✅ **Nadie se queda sin votar** — tercer canal: **pagar con tarjeta** por la liga de pago de Pey para quien no
    tiene CoDi (webhook `payment_link.status_updated`, confirmación con `GET /transaction`, conciliación por liga,
    regreso al celular con «¡tu voto contó!»). ADR 0016.
+8. ✅ **Encargos del público** (caso 15, *Fábrica de encargos con IA*) — al votar puedes pagar un encargo («que
+   aparezca un perro astronauta»): Muse lo modera **antes de cobrar** (respaldo guionado), la sala lo ve en vivo y,
+   si su opción gana, el siguiente capítulo lo cumple. Protegido contra inyección de instrucciones. ADR 0017.
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 

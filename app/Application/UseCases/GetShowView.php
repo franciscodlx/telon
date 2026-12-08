@@ -8,6 +8,7 @@ use App\Application\Errors\NotFound;
 use App\Application\Ports\ChapterRepository;
 use App\Application\Ports\IllustrationStore;
 use App\Application\Ports\PaymentLedger;
+use App\Application\Ports\PaymentRequestRepository;
 use App\Application\Ports\ShowRepository;
 use App\Domain\Chapter;
 use App\Domain\ChapterStatus;
@@ -22,6 +23,9 @@ final readonly class GetShowView
         private ChapterRepository $chapters,
         private PaymentLedger $ledger,
         private IllustrationStore $illustrations,
+        private ?PaymentRequestRepository $requests = null,
+        private int $wishPriceMultiplier = 3,
+        private bool $wishesEnabled = false,
     ) {}
 
     /** @return array<string, mixed> */
@@ -46,6 +50,11 @@ final readonly class GetShowView
             'stage' => $stage,
             'votePriceCents' => $show->votePrice->cents,
             'votePriceLabel' => $show->votePrice->format(),
+            'wishesEnabled' => $this->wishesEnabled,
+            'wishPriceCents' => $show->votePrice->times($this->wishPriceMultiplier)->cents,
+            'wishPriceLabel' => $show->votePrice->times($this->wishPriceMultiplier)->format(),
+            // Encargos pagados del capítulo en votación: se cumple el primero de la opción que gane.
+            'wishes' => $latest !== null && $latest->isVoting() ? ($this->requests?->listPaidWishes($latest->id) ?? []) : [],
             'goalCents' => $show->goal?->cents,
             'voteSeconds' => $show->voteSeconds,
             'maxChapters' => $show->maxChapters,
@@ -77,6 +86,7 @@ final readonly class GetShowView
             'votingEndsAt' => $c->votingEndsAt?->format(DATE_ATOM),
             'goalCents' => $c->goal?->cents,
             'raisedCents' => $c->totalRaised()->cents,
+            'wish' => $c->wish,
         ];
     }
 }

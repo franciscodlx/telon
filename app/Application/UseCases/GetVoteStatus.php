@@ -27,6 +27,7 @@ final readonly class GetVoteStatus
             'optionKey' => $request->optionKey,
             'paid' => $request->channel->isPersonal() && $request->paid,
             'amountLabel' => $request->amount->format(),
+            'wish' => $request->wish,
             'expired' => $now >= $request->expiresAt,
             'expiresAt' => $request->expiresAt->format(DATE_ATOM),
         ];

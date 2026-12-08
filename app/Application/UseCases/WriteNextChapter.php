@@ -9,6 +9,7 @@ use App\Application\Errors\StoryWritingFailed;
 use App\Application\Ports\ChapterRepository;
 use App\Application\Ports\Clock;
 use App\Application\Ports\IdGenerator;
+use App\Application\Ports\PaymentRequestRepository;
 use App\Application\Ports\ShowRepository;
 use App\Application\Ports\StoryBrief;
 use App\Application\Ports\StoryWriter;
@@ -33,6 +34,7 @@ final readonly class WriteNextChapter
         private AfterCommit $afterCommit,
         private IdGenerator $ids,
         private Clock $clock,
+        private ?PaymentRequestRepository $requests = null,
     ) {}
 
     /** @return 'written'|'voting'|'finished'|'duplicate' */
@@ -63,6 +65,9 @@ final readonly class WriteNextChapter
                 'chosen' => $c->decidedOption()?->label,
             ], $previous),
             chosenOption: $latest?->decidedOption()?->label,
+            audienceWish: $latest !== null && $latest->decidedKey() !== null
+                ? $this->requests?->firstPaidWish($latest->id, $latest->decidedKey())
+                : null,
         );
         $written = $this->writer->write($brief);
         $labels = $brief->isFinal() ? [] : $written->options;
@@ -78,7 +83,7 @@ final readonly class WriteNextChapter
             $now = $this->clock->now();
             [$chapter, $opened] = Chapter::open(
                 $this->ids->newId(), $show->id, $brief->number, $written->title, $written->text,
-                StoryOption::fromLabels($labels), $now, $show->voteSeconds, $show->goal,
+                StoryOption::fromLabels($labels), $now, $show->voteSeconds, $show->goal, $brief->audienceWish,
             );
             $this->chapters->save($chapter);
             $events = [];

@@ -48,7 +48,7 @@ it('el narrador de respaldo pasa el gate de evals', function () {
         ->assertSuccessful();
 
     $data = json_decode((string) file_get_contents($report), true);
-    expect($data['summary'])->toMatchArray(['writer' => 'scripted', 'cases' => 8, 'mean' => 1]);
+    expect($data['summary'])->toMatchArray(['writer' => 'scripted', 'cases' => 9, 'mean' => 1]);
 });
 
 it('el gate falla bajo el umbral y rechaza escritores desconocidos', function () {

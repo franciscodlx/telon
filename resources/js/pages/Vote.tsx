@@ -7,6 +7,7 @@ import { Layout } from '../components/Layout';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
 import { Tallies } from '../components/Tallies';
+import { WishesInPlay, WishFulfilled } from '../components/Wishes';
 import { VotingClock } from '../components/VotingClock';
 import { announce } from '../lib/announcer';
 import { describeEvent } from '../lib/events';
@@ -165,6 +166,7 @@ function ChapterReading({ chapter }: { chapter: ChapterView }) {
       <ChapterIllustration chapter={chapter} />
       <p className="eyebrow">{chapter.options.length ? `Capítulo ${chapter.number}` : 'Final'}</p>
       <h2 id={`cap-${chapter.id}`}>{chapter.title}</h2>
+      <WishFulfilled chapter={chapter} />
       {chapter.text.split(/\n+/).map((p, i) => (
         <p key={i}>{p}</p>
       ))}
@@ -195,6 +197,8 @@ function VoteForm({
 }) {
   const [option, setOption] = useState<OptionKey | null>(null);
   const [channel, setChannel] = useState<Channel>('push');
+  const [withWish, setWithWish] = useState(false);
+  const [wish, setWish] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -207,7 +211,7 @@ function VoteForm({
     setError(null);
     try {
       const phone = channel === 'push' ? phoneDigits(String(form.get('phone') ?? '')) : undefined;
-      onTicket(await api.requestVote(chapter.id, chosen, channel, phone));
+      onTicket(await api.requestVote(chapter.id, chosen, channel, phone, withWish ? wish.trim() : undefined));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo pedir el cobro. Intenta de nuevo.');
     } finally {
@@ -216,6 +220,12 @@ function VoteForm({
   };
 
   const letter = option ? optionIdentity[option].letter : null;
+  const price = withWish ? show.wishPriceLabel : show.votePriceLabel;
+  const toggleWish = (on: boolean) => {
+    setWithWish(on);
+    // El QR de la pantalla es de toda la sala; un encargo se paga con un cobro personal.
+    if (on && channel === 'qr') setChannel('push');
+  };
   return (
     <form className="vote-form" onSubmit={(e) => void submit(e)} aria-labelledby="vote-title">
       <h2 id="vote-title">¿Cómo sigue la historia?</h2>
@@ -245,8 +255,22 @@ function VoteForm({
           Me llega el cobro al celular (CoDi)
         </label>
         <label>
-          <input type="radio" name="channel" value="qr" checked={channel === 'qr'} onChange={() => setChannel('qr')} />
+          <input
+            type="radio"
+            name="channel"
+            value="qr"
+            checked={channel === 'qr'}
+            onChange={() => setChannel('qr')}
+            disabled={withWish}
+            aria-describedby={withWish ? 'qr-wish-hint' : undefined}
+          />
           Ver un código QR
+          {withWish && (
+            <span id="qr-wish-hint" className="hint">
+              {' '}
+              (no disponible con encargo)
+            </span>
+          )}
         </label>
         <label>
           <input type="radio" name="channel" value="link" checked={channel === 'link'} onChange={() => setChannel('link')} />
@@ -277,15 +301,58 @@ function VoteForm({
         </div>
       )}
 
+      {show.wishesEnabled && (
+        <fieldset className="wish-field">
+          <legend>Encargo (opcional)</legend>
+          <label className="check">
+            <input type="checkbox" checked={withWish} onChange={(e) => toggleWish(e.target.checked)} />
+            Agregar un encargo: el voto cuesta {show.wishPriceLabel}
+          </label>
+          {withWish && (
+            <div className="field">
+              <label htmlFor="wish">¿Qué quieres que pase en la historia?</label>
+              <span id="wish-hint" className="hint">
+                Si tu opción gana, el siguiente capítulo lo cumple. Lo revisamos antes de cobrar: apto para todo
+                público, sin nombres reales ni datos personales.
+              </span>
+              <textarea
+                id="wish"
+                name="wish"
+                rows={2}
+                required
+                minLength={3}
+                maxLength={80}
+                value={wish}
+                onChange={(e) => setWish(e.target.value)}
+                aria-describedby="wish-hint wish-count"
+                placeholder="Que aparezca un perro astronauta"
+              />
+              <span id="wish-count" className="hint" aria-live="polite">
+                {80 - wish.length} caracteres disponibles
+              </span>
+            </div>
+          )}
+        </fieldset>
+      )}
+
       {error && (
         <p className="error-banner" role="alert">
           {error}
         </p>
       )}
       <button type="submit" className="primary big" disabled={busy}>
-        {busy ? 'Pidiendo el cobro…' : letter ? `Votar por ${letter} con ${show.votePriceLabel}` : 'Votar'}
+        {busy
+          ? withWish
+            ? 'Revisando tu encargo…'
+            : 'Pidiendo el cobro…'
+          : letter
+            ? withWish
+              ? `Votar por ${letter} con encargo, ${price}`
+              : `Votar por ${letter} con ${price}`
+            : 'Votar'}
       </button>
       <Tallies chapter={chapter} />
+      <WishesInPlay show={show} />
     </form>
   );
 }
@@ -350,6 +417,11 @@ function TicketView({
       {paid ? (
         <>
           <p className="lead">Pagaste {ticket.amountLabel}. Mira la pantalla: tu voto ya está en la cuenta.</p>
+          {ticket.wish && (
+            <p className="wish-fulfilled">
+              <span className="wish-tag">Tu encargo</span> «{ticket.wish}» se cumple si gana {id.letter}.
+            </p>
+          )}
           <p>
             Tu pago pintó un <span aria-hidden="true">{id.shape}</span> {id.shapeName} en el{' '}
             <a href={`/m/${show.id}`}>mural colectivo</a>.

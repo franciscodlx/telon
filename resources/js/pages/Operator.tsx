@@ -515,6 +515,13 @@ function ServiceStatus() {
         <div>
           <dt>Ilustraciones ({health.illustrator.driver})</dt>
           <dd>{stateText(health.illustrator, health.illustrator.driver === 'none' ? 'Desactivadas.' : 'Aún no ilustra.')}</dd>
+          <dt>Encargos ({health.moderator.driver})</dt>
+          <dd>
+            {stateText(
+              health.moderator,
+              health.moderator.driver === 'none' ? 'Desactivados.' : 'Aún no se ha revisado ningún encargo.',
+            )}
+          </dd>
         </div>
         <div>
           <dt>Tiempo real</dt>
