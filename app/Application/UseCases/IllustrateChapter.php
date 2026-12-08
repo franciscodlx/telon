@@ -47,13 +47,13 @@ final readonly class IllustrateChapter
             $illustration = $this->illustrator->illustrate(new IllustrationBrief(
                 $show->title, $show->premise, $chapter->number, $chapter->title, $chapter->text, $chapter->isFinal(),
             ));
+            $this->store->save($chapter->id, $illustration);
         } catch (IllustrationFailed $e) {
             $this->health->failed('illustrator', 'failed', $e->getMessage());
 
             return 'failed';
         }
 
-        $this->store->save($chapter->id, $illustration);
         $this->health->ok('illustrator');
         $this->publisher->publish([new ChapterIllustrated($show->id, $chapter->id, $chapter->number, $this->clock->now())]);
 

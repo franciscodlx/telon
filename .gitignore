@@ -35,3 +35,4 @@ Thumbs.db
 /boost.json
 /.claude/settings.local.json
 /storage/evals
+/deploy/load/.env.load

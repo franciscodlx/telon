@@ -15,11 +15,12 @@ escribe el siguiente capítulo. Guía: `README.md`. Arquitectura: `docs/ARCHITEC
 - Composición solo en `app/Providers/TelonServiceProvider.php`.
 - **Narrador** (ADR 0012): Muse por defecto (`MuseStoryWriter`), Claude como alternativa; prompt, esquema y validación compartidos en `StoryPrompt`. Si cambias el prompt, el modelo o el guion, corre `composer eval` (y `eval:muse`/`eval:claude` solo si el usuario lo pide: cuestan). El mural sale del libro de cargos (ADR 0009); la música son reglas puras en `lib/music.ts` (ADR 0010).
 - **Servicios externos** (ADR 0014): los resultados de Pey, narrador e ilustrador se anotan en `ServiceHealth`; un fallo de ilustración nunca bloquea la historia. Errores de Pey: `PaymentProviderError::kind()` (424 rechazo/`CODI_NOT_ENABLED`, 503 caído); nunca 502/504.
+- **Rutas en caché** (producción corre `php artisan optimize`): nada de lógica en el callback `then:` de `bootstrap/app.php` salvo registrar rutas; limitadores y demás van en `TelonServiceProvider::boot()` (ADR 0015).
 - **Web** en `resources/js` (React + TS estricto, ADR 0008): accesibilidad verificada con axe en E2E; opciones por letra + figura + color, nunca solo color. Tiempo real (ADR 0007): todo hecho nuevo va por `EventPublisher` (bitácora con secuencia + Reverb); el navegador deduplica por secuencia.
 
 - **Producción** (ADR 0013, `docs/DESPLIEGUE.md`): `deploy/deploy.sh` y `--sync-env` solo si el usuario lo pide; `deploy/smoke.sh` es de solo lectura y se puede correr. El `.env` LOCAL puede estar en `PEY_MODE=live`: no corras `composer dev`/`demo` contra Pey real sin confirmarlo.
 
 ## Comandos
 
-- `composer check` (Pint + PHPStan nivel 8 + Pest) · `npm run check` (+ TypeScript + Vitest) · `npm run e2e` (Playwright + axe, :7279) · `composer eval` (evals del narrador) · `composer demo` · `composer dev` (app :7270 + cola + scheduler + Reverb :7272 + Vite :7271).
+- `composer check` (Pint + PHPStan nivel 8 + Pest) · `npm run check` (+ TypeScript + Vitest) · `npm run e2e` (Playwright + axe, :7279) · `composer eval` (evals del narrador) · `deploy/load/run.sh` (carga + `telon:audit`, Docker) · `composer demo` · `composer dev` (app :7270 + cola + scheduler + Reverb :7272 + Vite :7271).
 - Pruebas puntuales: `php artisan test --compact --filter=...`.

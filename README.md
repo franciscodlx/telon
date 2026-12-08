@@ -73,13 +73,14 @@ En el homelab el `.env` vive en `~/telon/.env` del servidor con permisos `600`; 
 composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectura)
 npm run check       # lo anterior + TypeScript estricto + Vitest
 composer eval       # evals del narrador (guionado, gratis) · eval:muse / eval:claude = modelo real (cuesta)
+deploy/load/run.sh  # carga con k6 sobre la imagen de producción (simulador) + telon:audit
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **171 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **179 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
-- **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **36 E2E** Playwright (escritorio +
+- **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **40 E2E** Playwright (escritorio +
   celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por
   sondeo, mural en vivo, música, final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
 - **Evals del narrador** (`evals/narrator.jsonl`, 8 casos × 10 criterios, gate ≥ 0.9; ADR 0011).
@@ -120,7 +121,12 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
    Desplegado en `telon.franciscodlx.dev` (Pey live, Muse).
 5. ✅ **Listo para el escenario** — ilustración de cada capítulo con Muse Image (también fondo del mural), Pey sin
    CoDi explicado (424 `CODI_NOT_ENABLED`, reintento cada minuto), «Estado de los servicios» en el operador y
-   «Público simulado» para ensayar. ADR 0014. Pendiente: ensayo con un cargo real de $1 cuando Pey active CoDi.
+   «Público simulado» para ensayar. ADR 0014.
+6. ✅ **Ensayo general** — prueba de carga con k6 sobre la imagen de producción (1,051 pagos en 30 s con avisos
+   duplicados: 0 errores, `telon:audit` sin pagos perdidos ni dobles), CSP en las pantallas, «llévate la historia»
+   en el celular, colas separadas para ilustraciones y el guion de la demo con plan B ([`docs/DEMO.md`](docs/DEMO.md)).
+   Encontró y corrigió un bug de producción (limitador de votos con rutas en caché). ADR 0015.
+   Pendiente: ensayo con un cargo real de $1 cuando Pey active CoDi.
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 

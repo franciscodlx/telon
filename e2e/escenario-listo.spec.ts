@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createShowViaApi, enterAsOperator } from './helpers';
+import { closeVotingViaApi, createShowViaApi, enterAsOperator, payVoteViaApi } from './helpers';
 
 /** Iteración 5: ilustraciones, estado de los servicios y público simulado para ensayar. */
 
@@ -32,4 +32,24 @@ test('el operador ve el estado de los servicios y suelta al público simulado', 
   await expect(page.getByTestId('operator-message')).toHaveText('Público simulado: 5 votos en 0 s.');
   await expect(page.getByRole('definition').filter({ hasText: /^5$/ })).toBeVisible();
   await expect(health).toContainText(/Pey \(simulador\)Bien/);
+});
+
+test('al final, cada celular se lleva la historia completa y puede compartirla', async ({ page, request, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const show = await createShowViaApi(request, { maxChapters: 2 });
+  await payVoteViaApi(request, show.currentChapterId, 'b');
+  await closeVotingViaApi(request, show.currentChapterId);
+
+  await page.goto(`/v/${show.id}`);
+  await expect(page.getByRole('heading', { name: 'Fin', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capítulo 1: Se levanta el telón' })).toBeVisible();
+  await expect(page.getByText(/La sala eligió B: Abrir la caja que zumba/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /1 trazo \(1 triángulo de B\)/ })).toBeVisible();
+
+  await page.evaluate(() => {
+    // Sin hoja nativa de compartir (escritorio): debe copiar la liga.
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  await page.getByRole('button', { name: 'Compartir la historia' }).click();
+  await expect(page.getByText(/Liga copiada/)).toBeVisible();
 });

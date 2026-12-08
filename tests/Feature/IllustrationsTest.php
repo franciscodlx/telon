@@ -6,14 +6,18 @@
 
 use App\Application\Errors\IllustrationFailed;
 use App\Application\Ports\ChapterIllustrator;
+use App\Application\Ports\Illustration;
 use App\Application\Ports\IllustrationBrief;
+use App\Application\Ports\IllustrationQueue;
 use App\Application\Ports\IllustrationStore;
 use App\Application\UseCases\IllustrateChapter;
 use App\Infrastructure\Illustration\MuseChapterIllustrator;
 use App\Infrastructure\Illustration\ScriptedChapterIllustrator;
+use App\Infrastructure\Queue\IllustrateChapterJob;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     $this->dir = sys_get_temp_dir().'/telon-ilustraciones-'.bin2hex(random_bytes(4));
@@ -122,4 +126,34 @@ it('el almacén no acepta rutas', function () {
     expect($store->has('../../etc/passwd'))->toBeFalse()
         ->and($store->find('a/b'))->toBeNull();
     $this->get('/media/chapters/..%2F..%2Fetc')->assertNotFound();
+});
+
+it('si no se puede guardar la imagen, la función se crea igual (sin imagen)', function () {
+    $blocker = tempnam(sys_get_temp_dir(), 'telon');
+    config(['telon.illustrations.driver' => 'scripted', 'telon.illustrations.path' => $blocker.'/no-se-puede']);
+
+    $show = createShow(); // antes: 500 por el error del disco
+
+    expect(currentChapter($show['id'])['illustrated'])->toBeFalse()
+        ->and($this->getJson('/api/operator/health', admin())->json('illustrator.message'))->toBe('No se pudo crear la carpeta de ilustraciones');
+    unlink($blocker);
+});
+
+it('dos procesos que crean la carpeta a la vez no fallan', function () {
+    $store = app(IllustrationStore::class);
+    mkdir($this->dir, 0775, true); // «el otro proceso» ganó la carrera justo antes
+
+    $store->save('01ABC', new Illustration('<svg/>', 'image/svg+xml'));
+
+    expect($store->has('01ABC'))->toBeTrue()->and(glob($this->dir.'/*.tmp'))->toBe([]);
+});
+
+it('las ilustraciones van a su propia cola para no retrasar los capítulos', function () {
+    Queue::fake();
+    config(['telon.illustrations.driver' => 'muse']);
+
+    createShow(); // el capítulo 1 se escribe en la cola síncrona… pero aquí la cola es falsa
+    app(IllustrationQueue::class)->enqueue('01ABC');
+
+    Queue::assertPushedOn('illustrations', IllustrateChapterJob::class);
 });

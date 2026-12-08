@@ -1,0 +1,19 @@
+# (Rutas relativas a deploy/, el directorio del primer compose.)
+# Prueba de carga: el MISMO compose de producción, pero en simulador, con su propio .env y 4 workers
+# entregando webhooks firmados en paralelo (como Pey con reintentos). La usa deploy/load/run.sh.
+services:
+  web:
+    env_file: !override [./load/.env.load]
+    environment:
+      APP_URL: http://web:7270           # el simulador entrega los webhooks por la red interna
+    ports: !override ['127.0.0.1:7276:7270']
+  worker:
+    env_file: !override [./load/.env.load]
+    environment:
+      APP_URL: http://web:7270
+  scheduler:
+    env_file: !override [./load/.env.load]
+    environment:
+      APP_URL: http://web:7270
+  reverb:
+    env_file: !override [./load/.env.load]

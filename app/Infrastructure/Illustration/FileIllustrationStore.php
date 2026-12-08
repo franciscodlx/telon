@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Illustration;
 
+use App\Application\Errors\IllustrationFailed;
 use App\Application\Ports\Illustration;
 use App\Application\Ports\IllustrationStore;
 
@@ -16,13 +17,17 @@ final readonly class FileIllustrationStore implements IllustrationStore
 
     public function save(string $chapterId, Illustration $illustration): void
     {
-        if (! is_dir($this->directory)) {
-            mkdir($this->directory, 0775, true);
+        // Varios procesos (web, worker) pueden llegar a la vez: si otro la creó primero, está bien.
+        if (! is_dir($this->directory) && ! @mkdir($this->directory, 0775, true) && ! is_dir($this->directory)) {
+            throw new IllustrationFailed('No se pudo crear la carpeta de ilustraciones');
         }
         $path = $this->path($chapterId, self::EXT[$illustration->mimeType]);
-        // Escritura atómica: nunca se sirve una imagen a medias.
-        file_put_contents("{$path}.tmp", $illustration->bytes);
-        rename("{$path}.tmp", $path);
+        // Escritura atómica con temporal único: nunca se sirve una imagen a medias ni chocan dos escritores.
+        $tmp = $path.'.'.bin2hex(random_bytes(6)).'.tmp';
+        if (@file_put_contents($tmp, $illustration->bytes) === false || ! @rename($tmp, $path)) {
+            @unlink($tmp);
+            throw new IllustrationFailed('No se pudo guardar la ilustración');
+        }
     }
 
     public function has(string $chapterId): bool

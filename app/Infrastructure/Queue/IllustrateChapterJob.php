@@ -20,7 +20,13 @@ final class IllustrateChapterJob implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 300;
 
-    public function __construct(public readonly string $chapterId) {}
+    /** Cola propia y de menor prioridad: una imagen lenta nunca retrasa el siguiente capítulo. */
+    public const string QUEUE = 'illustrations';
+
+    public function __construct(public readonly string $chapterId)
+    {
+        $this->onQueue(self::QUEUE);
+    }
 
     public function uniqueId(): string
     {

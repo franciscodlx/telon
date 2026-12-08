@@ -5,12 +5,10 @@ use App\Application\Errors\MalformedNotification;
 use App\Application\Errors\NotFound;
 use App\Application\Errors\PaymentProviderError;
 use App\Domain\DomainError;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -21,8 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::middleware([])->group(base_path('routes/webhooks.php'));
-            // Un celular no puede emitir cobros sin fin; la pantalla grande reutiliza sus QR.
-            RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(max(1, (int) config('telon.vote_rate_per_minute')))->by((string) $request->ip()));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

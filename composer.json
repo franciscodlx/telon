@@ -49,7 +49,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -k -c \"#93c5fd,#c4b5fd,#fdba74,#86efac,#f9a8d4\" --names=server,queue,schedule,reverb,vite \"php artisan serve --no-reload\" \"php artisan queue:listen --tries=3 --timeout=90\" \"php artisan schedule:work\" \"php artisan reverb:start\" \"npm run dev\""
+            "npx concurrently -k -c \"#93c5fd,#c4b5fd,#fdba74,#86efac,#f9a8d4\" --names=server,queue,schedule,reverb,vite \"php artisan serve --no-reload\" \"php artisan queue:listen --queue=default,illustrations --tries=3 --timeout=160\" \"php artisan schedule:work\" \"php artisan reverb:start\" \"npm run dev\""
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",

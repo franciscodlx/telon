@@ -93,3 +93,18 @@ it('responde 404 a un voto desconocido y pide ref o id al simulador', function (
     $this->postJson('/api/simulator/payments', ['paymentRequestId' => 'nope'])->assertNotFound();
     $this->postJson('/api/simulator/payments', [])->assertUnprocessable();
 });
+
+it('las pantallas llevan CSP: scripts propios y WebSocket solo a Reverb', function () {
+    config([
+        'broadcasting.default' => 'reverb',
+        'telon.realtime' => ['key' => 'k', 'host' => 'telon.example', 'port' => 443, 'scheme' => 'https'],
+    ]);
+
+    $csp = (string) $this->get('/f/01JABC')->assertOk()->headers->get('Content-Security-Policy');
+
+    expect($csp)->toContain("script-src 'self'")
+        ->toContain("connect-src 'self' wss://telon.example:443")
+        ->toContain("frame-ancestors 'none'")
+        ->toContain("object-src 'none'")
+        ->not->toContain('unsafe-eval');
+});

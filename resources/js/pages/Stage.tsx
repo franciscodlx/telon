@@ -3,7 +3,7 @@ import { api, ApiError, type ChapterView, type OptionKey, type ShowView, type St
 import { boot, writerName } from '../boot';
 import { ChapterIllustration } from '../components/ChapterIllustration';
 import { Layout } from '../components/Layout';
-import { MuralLegend, MuralView, useMural } from '../components/MuralView';
+import { FinishedStory } from '../components/FinishedStory';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
 import { Tallies } from '../components/Tallies';
@@ -130,7 +130,7 @@ export function Stage({ showId }: { showId: string }) {
 
         {show.stage === 'voting' && chapter && <VotingStage show={show} chapter={chapter} />}
         {show.stage === 'writing' && <WritingStage show={show} />}
-        {show.stage === 'finished' && <FinishedStage show={show} />}
+        {show.stage === 'finished' && <FinishedStory show={show} />}
 
         <ol className="cheers" aria-hidden="true">
           {cheers.map((c) => (
@@ -287,37 +287,6 @@ function WritingStage({ show }: { show: ShowView }) {
         {writer} {last ? `el capítulo ${next}…` : 'el primer capítulo…'}
       </h2>
       <p className="muted">La historia sigue por donde decidió la sala. Unos segundos.</p>
-    </section>
-  );
-}
-
-function FinishedStage({ show }: { show: ShowView }) {
-  const mural = useMural(show);
-  return (
-    <section className="finished" aria-labelledby="fin-title">
-      <h2 id="fin-title">Fin</h2>
-      <p className="lead">
-        La sala escribió esta historia con {show.payments} {show.payments === 1 ? 'pago' : 'pagos'} CoDi:{' '}
-        {formatCents(show.raisedCents)}.
-      </p>
-      <h3>El mural que pintó la sala</h3>
-      <MuralLegend />
-      <MuralView mural={mural} compact />
-      <h3>La historia completa</h3>
-      <ol className="story-recap">
-        {show.chapters.map((c) => (
-          <li key={c.id}>
-            <h3>
-              {c.options.length ? `Capítulo ${c.number}: ` : 'Final: '}
-              {c.title}
-            </h3>
-            {c.text.split(/\n+/).map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            {c.decided && <p className="decision">{decisionSentence(c)}</p>}
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }

@@ -1,5 +1,10 @@
 <?php
 
+use App\Infrastructure\Queue\IllustrateChapterJob;
+use App\Infrastructure\Queue\WriteChapterJob;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Console\Kernel;
+
 /*
 | Operación: revisión previa del contenedor, salud y IP real detrás del túnel.
 */
@@ -71,4 +76,50 @@ it('el público simulado es solo para el operador y no existe en live', function
     $this->postJson('/api/simulator/crowd', [...$body, 'votes' => 500], admin())->assertUnprocessable();
     config(['telon.pey.mode' => 'live', 'telon.pey.api_key' => 'k', 'telon.pey.webhook_secret' => 'whsec_x']);
     $this->postJson('/api/simulator/crowd', $body, admin())->assertNotFound();
+});
+
+it('la auditoría confirma que cada pago contó una vez, con duplicados y webhook perdido', function () {
+    simulator();
+    $show = createShow();
+    $chapter = currentChapter($show['id'])['id'];
+    payVote($chapter, 'a', deliveries: 3);       // Pey reintenta: 3 entregas del mismo cargo
+    payVote($chapter, 'b', deliveries: 0);       // webhook perdido…
+    $this->postJson('/api/operator/reconcile', [], admin()); // …lo recupera la conciliación
+    $this->postJson("/api/chapters/{$chapter}/close", [], admin());
+
+    $this->artisan('telon:audit', ['--json' => true])
+        ->expectsOutputToContain('"cargos":2')
+        ->expectsOutputToContain('"pagos_sin_contar":0')
+        ->expectsOutputToContain('"webhooks":{"applied":1}') // los reintentos traen el mismo webhook-id: la bandeja ni los registra
+        ->expectsOutputToContain('"ok":true')
+        ->assertSuccessful();
+});
+
+it('la auditoría falla si un pago del banco no quedó contado', function () {
+    simulator();
+    $show = createShow();
+    payVote(currentChapter($show['id'])['id'], 'a', deliveries: 0); // perdido y sin conciliar
+
+    $this->artisan('telon:audit')->expectsOutputToContain('✗ cada pago del simulador está en el libro')->assertFailed();
+});
+
+it('con las rutas en caché (como en producción) el limitador de votos existe', function () {
+    $this->artisan('route:cache')->assertSuccessful();
+    try {
+        // Una app nueva, arrancada como en producción: rutas desde caché (el callback `then:` NO corre).
+        $app = require base_path('bootstrap/app.php');
+        $app->make(Kernel::class)->bootstrap();
+
+        expect($app->routesAreCached())->toBeTrue()
+            ->and($app->make(RateLimiter::class)->limiter('votes'))->not->toBeNull();
+    } finally {
+        $this->artisan('route:clear');
+    }
+});
+
+it('la cola nunca re-entrega un job que sigue corriendo (retry_after > timeouts)', function () {
+    $retryAfter = (int) config('queue.connections.database.retry_after');
+
+    expect($retryAfter)->toBeGreaterThan((new IllustrateChapterJob('x'))->timeout)
+        ->and($retryAfter)->toBeGreaterThan((new WriteChapterJob('x'))->timeout);
 });

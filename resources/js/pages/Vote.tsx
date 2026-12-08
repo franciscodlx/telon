@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type Channel, type ChapterView, type OptionKey, type ShowView, type StoryEvent, type VoteStatus, type VoteTicket } from '../api';
 import { boot } from '../boot';
 import { ChapterIllustration } from '../components/ChapterIllustration';
+import { FinishedStory } from '../components/FinishedStory';
 import { Layout } from '../components/Layout';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
@@ -9,7 +10,7 @@ import { Tallies } from '../components/Tallies';
 import { VotingClock } from '../components/VotingClock';
 import { announce } from '../lib/announcer';
 import { describeEvent } from '../lib/events';
-import { clock, currentChapter, decisionSentence, formatCents, narration, phoneDigits } from '../lib/format';
+import { clock, currentChapter, decisionSentence, narration, phoneDigits } from '../lib/format';
 import { useShowLive } from '../lib/live';
 import { optionIdentity } from '../lib/options';
 import { useNarrator } from '../lib/speech';
@@ -120,15 +121,10 @@ export function Vote({ showId }: { showId: string }) {
           />
         ) : (
           <>
-            {chapter && <ChapterReading chapter={chapter} />}
+            {chapter && show.stage !== 'finished' && <ChapterReading chapter={chapter} />}
             {show.stage === 'voting' && chapter && <VoteForm show={show} chapter={chapter} onTicket={setTicket} />}
             {show.stage === 'writing' && <Writing show={show} />}
-            {show.stage === 'finished' && (
-              <p className="lead">
-                Fin de la función. La sala reunió {formatCents(show.raisedCents)} en {show.payments}{' '}
-                {show.payments === 1 ? 'pago' : 'pagos'}. ¡Gracias!
-              </p>
-            )}
+            {show.stage === 'finished' && <FinishedStory show={show} shareable />}
           </>
         )}
       </div>

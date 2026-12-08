@@ -35,9 +35,12 @@ services:
     ports:
       - '127.0.0.1:7270:7270'
 
+  # Dos workers: la cola «default» (capítulos) siempre tiene uno libre aunque Muse Image tarde.
   worker:
     <<: *app
     command: ['worker']
+    deploy:
+      replicas: 2
     healthcheck: { disable: true }
     depends_on:
       web:

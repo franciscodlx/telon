@@ -15,7 +15,7 @@ case "$role" in
     ;;
   worker)
     php artisan optimize
-    exec php artisan queue:work --tries=3 --timeout=90 --sleep=1 --max-time=3600
+    exec php artisan queue:work --queue=default,illustrations --tries=3 --timeout=160 --sleep=1 --max-time=3600
     ;;
   scheduler)
     php artisan optimize

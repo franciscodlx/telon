@@ -20,6 +20,11 @@ hook=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "$BASE/webho
 [ "$hook" = 401 ] && ok "webhook alcanzable (firma inválida rechazada con 401)" ||
   ko "webhook respondió $hook (403 = WAF/Bot Fight de Cloudflare; agrega una regla Skip para /webhooks/pey)"
 
+# Ruta de voto viva (limitador incluido) sin crear cobros: un capítulo inexistente debe dar 404, nunca 500.
+vote=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "$BASE/api/chapters/smoke-no-existe/votes" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"option":"a","channel":"qr"}')
+[ "$vote" = 404 ] && ok "ruta de voto viva (404 en capítulo inexistente, sin tocar a Pey)" || ko "ruta de voto respondió $vote"
+
 key=$(echo "$page" | sed -n 's/.*"realtime":{"key":"\([^"]*\)".*/\1/p')
 host=${BASE#https://}; host=${host#http://}
 if [ -n "$key" ]; then

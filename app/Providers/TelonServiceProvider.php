@@ -54,10 +54,13 @@ use App\Infrastructure\System\CacheServiceHealth;
 use App\Infrastructure\System\SystemClock;
 use App\Infrastructure\System\UlidGenerator;
 use GuzzleHttp\Client as GuzzleClient;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -68,6 +71,18 @@ final class TelonServiceProvider extends ServiceProvider
 {
     /** Secreto SOLO para el simulador en desarrollo y pruebas (no protege dinero real). */
     public const string DEV_WEBHOOK_SECRET = 'whsec_dGVsb24tc2ltdWxhZG9yLXNvbG8tZGVzYXJyb2xsbw==';
+
+    /**
+     * El limitador vive aquí y NO en el callback `then:` de las rutas: con `php artisan optimize`
+     * (la imagen de producción) las rutas salen de caché y ese callback no corre. Ahí estaba
+     * definido antes y en producción cada voto respondía 500 (lo encontró la prueba de carga).
+     */
+    public function boot(): void
+    {
+        // Un celular no puede emitir cobros sin fin; la pantalla grande reutiliza sus QR.
+        RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(max(1, (int) config('telon.vote_rate_per_minute')))
+            ->by((string) $request->ip()));
+    }
 
     public function register(): void
     {
