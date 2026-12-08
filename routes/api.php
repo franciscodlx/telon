@@ -29,5 +29,7 @@ Route::middleware(RequireAdminToken::class)->group(function (): void {
     Route::post('/shows/{showId}/advance', [ShowController::class, 'advance'])->name('shows.advance');
     Route::post('/chapters/{chapterId}/close', [ChapterController::class, 'close'])->name('chapters.close');
     Route::post('/operator/reconcile', [OperatorController::class, 'reconcile'])->name('operator.reconcile');
+    Route::post('/simulator/crowd', [SimulatorController::class, 'crowd'])->name('simulator.crowd');
+    Route::get('/operator/health', [OperatorController::class, 'health'])->name('operator.health');
     Route::get('/operator/webhooks', [OperatorController::class, 'webhooks'])->name('operator.webhooks');
 });

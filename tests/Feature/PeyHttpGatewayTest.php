@@ -95,10 +95,26 @@ it('nunca reintenta la creación de un cobro (no es idempotente en Pey)', functi
     expect(fn () => gateway()->createQr(charge()))->toThrow(PaymentProviderError::class, 'Pey no respondió');
 });
 
-it('si Pey no responde, el voto devuelve 424 con mensaje (Cloudflare reemplaza 502/504)', function () {
-    $this->mock(PaymentGateway::class)
-        ->shouldReceive('createQr')->andThrow(new PaymentProviderError('timeout'));
+it('traduce las fallas de Pey a respuestas que la pantalla puede explicar', function (PaymentProviderError $error, int $status, string $type) {
+    $this->mock(PaymentGateway::class)->shouldReceive('createQr')->andThrow($error);
     $show = createShow();
 
-    vote(currentChapter($show['id'])['id'], 'a')->assertStatus(424)->assertJson(['error' => 'El banco no respondió, intenta de nuevo']);
+    vote(currentChapter($show['id'])['id'], 'a')->assertStatus($status)->assertJson(['type' => $type]);
+})->with([
+    'CoDi sin activar' => [fn () => new PaymentProviderError('API key does not have CoDi enabled', 403), 424, 'CODI_NOT_ENABLED'],
+    'rechazo' => [fn () => new PaymentProviderError('Invalid phone', 400), 424, 'PROVIDER_REJECTED'],
+    'Pey caído' => [fn () => new PaymentProviderError('Pey respondió 500', 500), 503, 'PROVIDER_UNAVAILABLE'],
+    'sin red' => [fn () => new PaymentProviderError('timeout'), 503, 'PROVIDER_UNAVAILABLE'],
+]);
+
+it('el estado de Pey queda anotado para el operador, sin secretos', function () {
+    Http::fake(['api.pey.mx/*' => Http::response(['error' => ['message' => 'API key does not have CoDi enabled']], 403)]);
+    config(['telon.pey.mode' => 'live', 'telon.pey.api_key' => 'pk_live_secreta', 'telon.pey.webhook_secret' => 'whsec_x']);
+    $show = createShow();
+
+    vote(currentChapter($show['id'])['id'], 'a')->assertStatus(424);
+
+    $health = $this->getJson('/api/operator/health', admin())->assertOk()->json();
+    expect($health['pey'])->toMatchArray(['mode' => 'live', 'ok' => false, 'kind' => 'codi_not_enabled'])
+        ->and(json_encode($health))->not->toContain('pk_live_secreta');
 });

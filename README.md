@@ -63,6 +63,7 @@ En el archivo **`.env` de la raíz de este repo** (ignorado por git; nunca en el
 | `PEY_MODE` | `simulator` (por defecto) o `live`. **`live` cobra dinero real**: Pey no tiene sandbox. |
 | `MODEL_API_KEY` | Meta Model API, para el narrador Muse (`STORY_WRITER=muse`, recomendado). La misma de tus proyectos `muse/`. Sin ella escribe el guion de respaldo. |
 | `ANTHROPIC_API_KEY` | Solo si `STORY_WRITER=claude` (alternativa). |
+| `ILLUSTRATOR` | `muse` (Muse Image ilustra cada capítulo, misma `MODEL_API_KEY`), `scripted` (cartel SVG sin red) o `none`. |
 
 En el homelab el `.env` vive en `~/telon/.env` del servidor con permisos `600`; `deploy/deploy.sh --sync-env` copia el tuyo. Guía: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
@@ -75,10 +76,10 @@ composer eval       # evals del narrador (guionado, gratis) · eval:muse / eval:
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **155 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **171 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
-- **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **32 E2E** Playwright (escritorio +
+- **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **36 E2E** Playwright (escritorio +
   celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por
   sondeo, mural en vivo, música, final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
 - **Evals del narrador** (`evals/narrator.jsonl`, 8 casos × 10 criterios, gate ≥ 0.9; ADR 0011).
@@ -98,6 +99,9 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 | `POST` | `/api/shows/{id}/advance` | operador | Red de seguridad: pide escribir el siguiente capítulo (idempotente) |
 | `POST` | `/api/operator/reconcile` | operador | «Conciliar ahora» contra Pey |
 | `GET` | `/api/operator/webhooks` | operador | Panel «Notificaciones del banco» |
+| `GET` | `/api/operator/health` | operador | Estado de Pey (p. ej. CoDi sin activar), narrador e ilustrador |
+| `POST` | `/api/simulator/crowd` | operador (solo simulador) | «Público simulado»: `{"chapterId","votes","seconds"}` |
+| `GET` | `/media/chapters/{id}` | público | Ilustración del capítulo |
 | `POST` | `/webhooks/pey` | Pey | Webhook firmado (Standard Webhooks) |
 | `POST` | `/api/simulator/payments` | público (solo simulador) | «Paga» un cobro: `ref` o `paymentRequestId`; `deliveries` 0 = webhook perdido, >1 = duplicados |
 
@@ -113,7 +117,10 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 4. ✅ **Muse e infraestructura** — narrador Meta Muse (Claude como alternativa, mismo prompt y evals), imagen
    FrankenPHP con 4 roles (web, cola, scheduler, Reverb tras Caddy en un solo puerto), `telon:preflight`, despliegue en
    nitro-lab (`deploy/deploy.sh`), smoke sin dinero (`deploy/smoke.sh`), CI en el hub `ci/`. ADR 0012–0013.
-   Pendiente: publicar la ruta del túnel y el ensayo con un cargo real de $1 ([`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)).
+   Desplegado en `telon.franciscodlx.dev` (Pey live, Muse).
+5. ✅ **Listo para el escenario** — ilustración de cada capítulo con Muse Image (también fondo del mural), Pey sin
+   CoDi explicado (424 `CODI_NOT_ENABLED`, reintento cada minuto), «Estado de los servicios» en el operador y
+   «Público simulado» para ensayar. ADR 0014. Pendiente: ensayo con un cargo real de $1 cuando Pey active CoDi.
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 

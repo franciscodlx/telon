@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Story;
 
 use App\Application\Errors\StoryWritingFailed;
+use App\Application\Ports\ServiceHealth;
 use App\Application\Ports\StoryBrief;
 use App\Application\Ports\StoryWriter;
 use App\Application\Ports\WrittenChapter;
@@ -17,13 +18,18 @@ final readonly class FallbackStoryWriter implements StoryWriter
         private StoryWriter $primary,
         private StoryWriter $fallback,
         private LoggerInterface $logger,
+        private ?ServiceHealth $health = null,
     ) {}
 
     public function write(StoryBrief $brief): WrittenChapter
     {
         try {
-            return $this->primary->write($brief);
+            $written = $this->primary->write($brief);
+            $this->health?->ok('narrator');
+
+            return $written;
         } catch (StoryWritingFailed $e) {
+            $this->health?->failed('narrator', 'fallback', $e->getMessage());
             $this->logger->warning('Escritor principal falló; se usa el respaldo', ['chapter' => $brief->number, 'error' => $e->getMessage()]);
             $written = $this->fallback->write($brief);
 

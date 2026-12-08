@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Ports\ServiceHealth;
 use App\Application\Ports\WebhookInbox;
 use App\Application\UseCases\ReconcilePayments;
 use App\Providers\TelonServiceProvider;
@@ -23,6 +24,25 @@ final class OperatorController
         return response()->json([
             'mode' => TelonServiceProvider::isLive() ? 'live' : 'simulator',
             'deliveries' => $inbox->recent(50),
+        ]);
+    }
+
+    /**
+     * «Estado de los servicios»: último resultado de Pey, del narrador y del ilustrador.
+     * Sirve para ver antes de la demo que CoDi está activo y que Muse responde.
+     */
+    public function health(ServiceHealth $health): JsonResponse
+    {
+        $state = fn (string $service, array $extra): array => [
+            ...$extra,
+            ...($health->last($service) ?? ['ok' => null, 'kind' => null, 'message' => null, 'at' => null]),
+        ];
+
+        return response()->json([
+            'pey' => $state('pey', ['mode' => TelonServiceProvider::isLive() ? 'live' : 'simulator']),
+            'narrator' => $state('narrator', ['writer' => (string) config('telon.story.writer')]),
+            'illustrator' => $state('illustrator', ['driver' => (string) config('telon.illustrations.driver')]),
+            'realtime' => (string) config('broadcasting.default'),
         ]);
     }
 }

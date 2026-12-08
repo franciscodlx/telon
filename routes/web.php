@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,9 @@ Route::get('/operador', [PageController::class, 'operator'])->name('operator');
 Route::get('/f/{showId}', [PageController::class, 'stage'])->where('showId', '[0-9A-Za-z]{1,64}')->name('stage');
 Route::get('/m/{showId}', [PageController::class, 'mural'])->where('showId', '[0-9A-Za-z]{1,64}')->name('mural');
 Route::get('/v/{showId}', [PageController::class, 'vote'])->where('showId', '[0-9A-Za-z]{1,64}')->name('vote');
+
+Route::get('/media/chapters/{chapterId}', [MediaController::class, 'chapter'])
+    ->where('chapterId', '[0-9A-Za-z]{1,64}')->name('media.chapter');
 
 Route::get('/healthz', fn () => response()->json([
     'ok' => true,

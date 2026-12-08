@@ -25,6 +25,8 @@ export function describeEvent(e: StoryEvent): string {
     }
     case 'ChapterWritingDelayed':
       return `El capítulo ${num(p['number'])} está tardando; se usó el respaldo o se reintenta.`;
+    case 'ChapterIllustrated':
+      return `El capítulo ${num(p['number'])} ya tiene ilustración.`;
     case 'ShowFinished':
       return 'Terminó la función. ¡Gracias por jugar!';
     default:

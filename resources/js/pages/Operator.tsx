@@ -2,6 +2,8 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   api,
   ApiError,
+  type Health,
+  type ServiceState,
   type OptionKey,
   type ShowSummary,
   type StoryEvent,
@@ -84,6 +86,7 @@ function OperatorHome() {
           Modo <strong>simulador</strong>: ningún cobro es real. Los botones «Simular» hacen de banco.
         </p>
       )}
+      <ServiceStatus />
       <div className="operator-grid">
         <div>
           <CreateShowForm
@@ -349,6 +352,32 @@ function ControlPanel({ showId }: { showId: string }) {
             </button>
           ))}
       </div>
+      {boot.simulator && chapter && show.stage === 'voting' && (
+        <form
+          className="crowd"
+          aria-labelledby="crowd-title"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const votes = Number(f.get('votes') ?? 20);
+            const seconds = Number(f.get('seconds') ?? 30);
+            void act(`Público simulado: ${votes} votos en ${seconds} s.`, () => api.crowd(chapter.id, votes, seconds));
+          }}
+        >
+          <h3 id="crowd-title">Público simulado (ensayo)</h3>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="crowd-votes">Votos</label>
+              <input id="crowd-votes" name="votes" type="number" min={1} max={100} defaultValue={20} required />
+            </div>
+            <div className="field">
+              <label htmlFor="crowd-seconds">A lo largo de (segundos)</label>
+              <input id="crowd-seconds" name="seconds" type="number" min={0} max={300} defaultValue={30} required />
+            </div>
+          </div>
+          <button type="submit">Soltar al público</button>
+        </form>
+      )}
       {message && (
         <p className="notice" data-testid="operator-message">
           {message}
@@ -430,3 +459,69 @@ function Webhooks() {
     </section>
   );
 }
+
+const KIND_TEXT: Record<string, string> = {
+  codi_not_enabled: 'CoDi todavía no está activado en la cuenta de Pey: no se pueden crear QR ni cobros al celular.',
+  rejected: 'Pey rechazó la última operación.',
+  unavailable: 'Pey no respondió en el último intento.',
+  fallback: 'El modelo falló en el último capítulo: se usó el guion de respaldo.',
+  failed: 'La última ilustración falló: el capítulo siguió sin imagen.',
+};
+
+function stateText(s: ServiceState, idle: string): string {
+  if (s.ok === null) return idle;
+  if (s.ok) return `Bien (${new Date(s.at ?? '').toLocaleTimeString('es-MX')})`;
+  return `${KIND_TEXT[s.kind ?? ''] ?? 'Falló.'}${s.message ? ` Detalle: ${s.message}` : ''}`;
+}
+
+/** Estado de Pey, del narrador y del ilustrador: para saber antes de la demo que todo responde. */
+function ServiceStatus() {
+  const admin = useAdminCall();
+  const [health, setHealth] = useState<Health | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const res = await admin(() => api.health()).catch(() => null);
+      if (alive && res) setHealth(res);
+    };
+    void load();
+    const id = setInterval(() => void load(), 10_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [admin]);
+  if (!health) return null;
+
+  const codiOff = health.pey.kind === 'codi_not_enabled' && health.pey.ok === false;
+  return (
+    <section className="card" aria-labelledby="health-title" data-testid="health">
+      <h2 id="health-title">Estado de los servicios</h2>
+      {codiOff && (
+        <p className="error-banner">
+          CoDi aún no está activo en tu cuenta de Pey. Todo lo demás funciona; en cuanto lo activen, los QR aparecen
+          solos en la pantalla (se reintenta cada minuto).
+        </p>
+      )}
+      <dl className="health-list">
+        <div>
+          <dt>Pey ({health.pey.mode === 'live' ? 'dinero real' : 'simulador'})</dt>
+          <dd>{stateText(health.pey, 'Sin operaciones todavía.')}</dd>
+        </div>
+        <div>
+          <dt>Narrador ({health.narrator.writer})</dt>
+          <dd>{stateText(health.narrator, health.narrator.writer === 'scripted' ? 'Guion (sin red).' : 'Aún no escribe.')}</dd>
+        </div>
+        <div>
+          <dt>Ilustraciones ({health.illustrator.driver})</dt>
+          <dd>{stateText(health.illustrator, health.illustrator.driver === 'none' ? 'Desactivadas.' : 'Aún no ilustra.')}</dd>
+        </div>
+        <div>
+          <dt>Tiempo real</dt>
+          <dd>{health.realtime === 'reverb' ? 'WebSocket (Reverb)' : 'Sondeo cada 2 s'}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+

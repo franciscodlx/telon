@@ -6,6 +6,7 @@ namespace App\Application\UseCases;
 
 use App\Application\Errors\NotFound;
 use App\Application\Ports\ChapterRepository;
+use App\Application\Ports\IllustrationStore;
 use App\Application\Ports\LedgerEntry;
 use App\Application\Ports\PaymentLedger;
 use App\Application\Ports\ShowRepository;
@@ -22,6 +23,7 @@ final readonly class GetMural
         private ShowRepository $shows,
         private ChapterRepository $chapters,
         private PaymentLedger $ledger,
+        private IllustrationStore $illustrations,
     ) {}
 
     /** @return array<string, mixed> */
@@ -39,6 +41,7 @@ final readonly class GetMural
             'title' => $c->title,
             'isFinal' => $c->isFinal(),
             'decided' => $c->decidedKey(),
+            'illustrated' => $this->illustrations->has($c->id),
             'strokes' => array_map(self::stroke(...), $byChapter[$c->id] ?? []),
         ], $this->chapters->listOf($showId));
 

@@ -38,6 +38,9 @@ nuevas. El token del operador: `ssh franciscodlx@nitro-lab 'grep ADMIN_TOKEN ~/t
 En tu `.env` local: `STORY_WRITER=muse` y `MODEL_API_KEY=…`. Pruébalo antes con `composer eval:muse` (8 llamadas a
 Muse, cuesta poco pero cuesta). Luego `deploy/deploy.sh --sync-env`.
 
+Ilustraciones: `ILLUSTRATOR=muse` (una imagen por capítulo con la misma `MODEL_API_KEY`; cuesta por imagen) o
+`scripted` (cartel SVG sin red). Se guardan en el volumen (`/var/lib/telon/illustrations`).
+
 ## 4. Registrar el webhook en Pey
 
 portal.pey.mx → **Desarrollador** → engrane de la API key **de Telón** → **URL del Webhook**:
@@ -59,6 +62,11 @@ deploy/deploy.sh --sync-env      # copia tu .env (permisos 600) y redepliega; el
 ```
 
 ## 6. Ensayo con un cargo de $1 (antes de la demo)
+
+Mientras Pey no active CoDi, el operador muestra en **Estado de los servicios**: «CoDi todavía no está activado en la
+cuenta de Pey» y la pantalla grande dice «CoDi aún no está activo» (reintenta cada minuto; en cuanto lo activen, los
+QR aparecen solos). Para ensayar el pitch mientras tanto, corre una copia local en simulador y usa
+**Público simulado** en el operador.
 
 1. `deploy/smoke.sh` en verde.
 2. Operador → crea una función con **voto de $1**, 2 capítulos, sin tiempo (cierras tú).

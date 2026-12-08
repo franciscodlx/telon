@@ -6,6 +6,7 @@ namespace App\Application\UseCases;
 
 use App\Application\Errors\NotFound;
 use App\Application\Ports\ChapterRepository;
+use App\Application\Ports\IllustrationStore;
 use App\Application\Ports\PaymentLedger;
 use App\Application\Ports\ShowRepository;
 use App\Domain\Chapter;
@@ -20,6 +21,7 @@ final readonly class GetShowView
         private ShowRepository $shows,
         private ChapterRepository $chapters,
         private PaymentLedger $ledger,
+        private IllustrationStore $illustrations,
     ) {}
 
     /** @return array<string, mixed> */
@@ -51,7 +53,10 @@ final readonly class GetShowView
             'raisedLabel' => $total->format(),
             'payments' => $this->ledger->countForShow($showId),
             'currentChapterId' => $latest?->id,
-            'chapters' => array_map(fn (Chapter $c): array => self::chapter($c), $chapters),
+            'chapters' => array_map(fn (Chapter $c): array => [
+                ...self::chapter($c),
+                'illustrated' => $this->illustrations->has($c->id),
+            ], $chapters),
         ];
     }
 

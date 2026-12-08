@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use Anthropic\Client as AnthropicClient;
+use App\Application\Ports\ChapterIllustrator;
 use App\Application\Ports\ChapterRepository;
 use App\Application\Ports\ChapterWritingQueue;
 use App\Application\Ports\Clock;
 use App\Application\Ports\EventPublisher;
 use App\Application\Ports\IdGenerator;
+use App\Application\Ports\IllustrationQueue;
+use App\Application\Ports\IllustrationStore;
 use App\Application\Ports\NotificationReader;
 use App\Application\Ports\PaymentGateway;
 use App\Application\Ports\PaymentLedger;
 use App\Application\Ports\PaymentRequestRepository;
+use App\Application\Ports\ServiceHealth;
 use App\Application\Ports\ShowRepository;
 use App\Application\Ports\StoryWriter;
 use App\Application\Ports\UnitOfWork;
@@ -23,6 +27,9 @@ use App\Application\UseCases\ReconcilePayments;
 use App\Application\UseCases\RequestVote;
 use App\Domain\PaymentRequest;
 use App\Infrastructure\Events\LaravelEventPublisher;
+use App\Infrastructure\Illustration\FileIllustrationStore;
+use App\Infrastructure\Illustration\MuseChapterIllustrator;
+use App\Infrastructure\Illustration\ScriptedChapterIllustrator;
 use App\Infrastructure\Persistence\DbChapterRepository;
 use App\Infrastructure\Persistence\DbPaymentLedger;
 use App\Infrastructure\Persistence\DbPaymentRequestRepository;
@@ -30,16 +37,20 @@ use App\Infrastructure\Persistence\DbShowRepository;
 use App\Infrastructure\Persistence\DbUnitOfWork;
 use App\Infrastructure\Persistence\DbWebhookInbox;
 use App\Infrastructure\Pey\HttpWebhookDelivery;
+use App\Infrastructure\Pey\ObservedPaymentGateway;
 use App\Infrastructure\Pey\PeyHttpGateway;
 use App\Infrastructure\Pey\PeyNotificationReader;
 use App\Infrastructure\Pey\PeySimulator;
 use App\Infrastructure\Pey\StandardWebhooks;
 use App\Infrastructure\Pey\WebhookDelivery;
 use App\Infrastructure\Queue\LaravelChapterWritingQueue;
+use App\Infrastructure\Queue\LaravelIllustrationQueue;
+use App\Infrastructure\Queue\NullIllustrationQueue;
 use App\Infrastructure\Story\ClaudeStoryWriter;
 use App\Infrastructure\Story\FallbackStoryWriter;
 use App\Infrastructure\Story\MuseStoryWriter;
 use App\Infrastructure\Story\ScriptedStoryWriter;
+use App\Infrastructure\System\CacheServiceHealth;
 use App\Infrastructure\System\SystemClock;
 use App\Infrastructure\System\UlidGenerator;
 use GuzzleHttp\Client as GuzzleClient;
@@ -82,20 +93,38 @@ final class TelonServiceProvider extends ServiceProvider
             $app->make(Http::class),
             rtrim((string) config('app.url'), '/').'/webhooks/pey',
         ));
-        $this->app->bind(PaymentGateway::class, fn (Application $app) => self::isLive()
-            ? new PeyHttpGateway(
-                $app->make(Http::class),
-                (string) config('telon.pey.base_url'),
-                (string) config('telon.pey.api_key'),
-                (int) config('telon.pey.timeout_seconds'),
-            )
-            : $app->make(PeySimulator::class));
+        $this->app->singleton(ServiceHealth::class, CacheServiceHealth::class);
+        $this->app->bind(PaymentGateway::class, fn (Application $app) => new ObservedPaymentGateway(
+            self::isLive()
+                ? new PeyHttpGateway(
+                    $app->make(Http::class),
+                    (string) config('telon.pey.base_url'),
+                    (string) config('telon.pey.api_key'),
+                    (int) config('telon.pey.timeout_seconds'),
+                )
+                : $app->make(PeySimulator::class),
+            $app->make(ServiceHealth::class),
+        ));
 
         $this->app->bind(ClaudeStoryWriter::class, fn (Application $app) => new ClaudeStoryWriter(
             $app->make(AnthropicClient::class),
             (string) config('telon.story.model'),
             (string) config('telon.story.effort'),
         ));
+        $this->app->bind(IllustrationStore::class, fn () => new FileIllustrationStore((string) config('telon.illustrations.path')));
+        $this->app->bind(IllustrationQueue::class, fn (Application $app) => config('telon.illustrations.driver') === 'none'
+            ? new NullIllustrationQueue
+            : $app->make(LaravelIllustrationQueue::class));
+        $this->app->bind(ChapterIllustrator::class, fn (Application $app) => config('telon.illustrations.driver') === 'muse'
+            ? new MuseChapterIllustrator(
+                $app->make(Http::class),
+                (string) config('telon.story.muse.api_key'),
+                (string) config('telon.story.muse.base_url'),
+                (string) config('telon.illustrations.muse_model'),
+                (float) config('telon.illustrations.timeout_seconds'),
+            )
+            : new ScriptedChapterIllustrator);
+
         $this->app->bind(MuseStoryWriter::class, fn (Application $app) => new MuseStoryWriter(
             $app->make(Http::class),
             (string) config('telon.story.muse.api_key'),
@@ -105,8 +134,8 @@ final class TelonServiceProvider extends ServiceProvider
             (float) config('telon.story.timeout_seconds'),
         ));
         $this->app->bind(StoryWriter::class, fn (Application $app) => match (config('telon.story.writer')) {
-            'muse' => new FallbackStoryWriter($app->make(MuseStoryWriter::class), new ScriptedStoryWriter, Log::channel()),
-            'claude' => new FallbackStoryWriter($app->make(ClaudeStoryWriter::class), new ScriptedStoryWriter, Log::channel()),
+            'muse' => new FallbackStoryWriter($app->make(MuseStoryWriter::class), new ScriptedStoryWriter, Log::channel(), $app->make(ServiceHealth::class)),
+            'claude' => new FallbackStoryWriter($app->make(ClaudeStoryWriter::class), new ScriptedStoryWriter, Log::channel(), $app->make(ServiceHealth::class)),
             default => new ScriptedStoryWriter,
         });
         $this->app->singleton(AnthropicClient::class, fn () => new AnthropicClient(requestOptions: [

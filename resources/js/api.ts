@@ -26,6 +26,8 @@ export interface ChapterView {
   votingEndsAt: string | null;
   goalCents: number | null;
   raisedCents: number;
+  /** Tiene ilustración en /media/chapters/{id} (Muse Image o cartel guionado). */
+  illustrated?: boolean;
 }
 
 export interface ShowView {
@@ -98,6 +100,8 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** Tipo de falla del servidor, p. ej. CODI_NOT_ENABLED cuando Pey aún no activa CoDi. */
+    public readonly type: string | null = null,
   ) {
     super(message);
   }
@@ -122,9 +126,9 @@ async function call<T>(method: string, path: string, body?: unknown, admin = fal
   const init: RequestInit = { method, headers };
   if (body !== undefined) init.body = JSON.stringify(body);
   const res = await fetch(`/api${path}`, init);
-  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string; type?: string };
   if (!res.ok) {
-    throw new ApiError(res.status, data.error ?? data.message ?? messageFor(res.status));
+    throw new ApiError(res.status, data.error ?? data.message ?? messageFor(res.status), data.type ?? null);
   }
   return data as T;
 }
@@ -166,6 +170,9 @@ export const api = {
   closeVoting: (chapterId: string) =>
     call<{ closed: boolean }>('POST', `/chapters/${id(chapterId)}/close`, {}, true),
   reconcile: () => call<Record<string, number>>('POST', '/operator/reconcile', {}, true),
+  health: () => call<Health>('GET', '/operator/health', undefined, true),
+  crowd: (chapterId: string, votes: number, seconds: number) =>
+    call<{ planned: Record<string, number> }>('POST', '/simulator/crowd', { chapterId, votes, seconds }, true),
   webhooks: () =>
     call<{ mode: string; deliveries: WebhookDeliveryRow[] }>('GET', '/operator/webhooks', undefined, true),
 };
@@ -183,6 +190,7 @@ export interface MuralPanel {
   title: string;
   isFinal: boolean;
   decided: OptionKey | null;
+  illustrated: boolean;
   strokes: MuralStroke[];
 }
 
@@ -196,3 +204,19 @@ export interface Mural {
 export const muralApi = {
   get: (showId: string) => call<Mural>('GET', `/shows/${encodeURIComponent(showId)}/mural`),
 };
+
+export interface ServiceState {
+  ok: boolean | null;
+  kind: string | null;
+  message: string | null;
+  at: string | null;
+}
+
+export interface Health {
+  pey: ServiceState & { mode: 'live' | 'simulator' };
+  narrator: ServiceState & { writer: string };
+  illustrator: ServiceState & { driver: string };
+  realtime: string;
+}
+
+export const illustrationUrl = (chapterId: string) => `/media/chapters/${encodeURIComponent(chapterId)}`;

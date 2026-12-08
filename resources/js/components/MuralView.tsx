@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Mural, muralApi, type MuralPanel, type ShowView } from '../api';
+import { illustrationUrl, type Mural, muralApi, type MuralPanel, type ShowView } from '../api';
 import { panelSummary, polygonPoints, type Shape, shapeFor } from '../lib/mural';
 import { optionIdentity } from '../lib/options';
 
@@ -7,7 +7,9 @@ import { optionIdentity } from '../lib/options';
 export function useMural(show: ShowView | null): Mural | null {
   const [mural, setMural] = useState<Mural | null>(null);
   const showId = show?.id;
-  const version = show ? `${show.payments}-${show.chapters.length}-${show.currentChapterId}-${show.stage}` : '';
+  const version = show
+    ? `${show.payments}-${show.chapters.length}-${show.currentChapterId}-${show.stage}-${show.chapters.filter((c) => c.illustrated).length}`
+    : '';
   useEffect(() => {
     if (!showId) return;
     let alive = true;
@@ -38,6 +40,17 @@ function Panel({ panel }: { panel: MuralPanel }) {
     <figure className={`mural-panel${decided ? ` ${decided.className} decided` : ''}`}>
       <svg viewBox="0 0 100 100" role="img" aria-label={summary} preserveAspectRatio="xMidYMid meet">
         <rect className="canvas" x="0" y="0" width="100" height="100" rx="4" />
+        {panel.illustrated && (
+          <image
+            href={illustrationUrl(panel.chapterId)}
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            preserveAspectRatio="xMidYMid slice"
+            opacity="0.4"
+          />
+        )}
         {panel.strokes.map((s) => (
           <ShapeMark key={s.seed} shape={shapeFor(s)} />
         ))}

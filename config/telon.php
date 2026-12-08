@@ -58,4 +58,13 @@ return [
         'port' => (int) env('REVERB_PUBLIC_PORT', env('REVERB_PORT', 443)),
         'scheme' => env('REVERB_PUBLIC_SCHEME', env('REVERB_SCHEME', 'https')),
     ],
+
+    // Ilustración de cada capítulo (también fondo del mural). muse: Muse Image (cuesta por imagen) ·
+    // scripted: cartel SVG generativo, sin red · none: sin ilustraciones. Si falla, sigue sin imagen.
+    'illustrations' => [
+        'driver' => env('ILLUSTRATOR', 'none'),
+        'path' => env('ILLUSTRATIONS_PATH', storage_path('app/illustrations')),
+        'muse_model' => env('MUSE_IMAGE_MODEL', 'muse-image-1.0'),
+        'timeout_seconds' => (float) env('ILLUSTRATOR_TIMEOUT_SECONDS', 60),
+    ],
 ];

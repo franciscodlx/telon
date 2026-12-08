@@ -571,7 +571,7 @@ legend {
 }
 
 .qr-placeholder {
-  inline-size: 170px;
+  inline-size: 150px;
   aspect-ratio: 1;
   border-radius: 8px;
   background: color-mix(in oklch, var(--color-border) 25%, transparent);
@@ -992,4 +992,54 @@ td {
 .mural-legend .legend-item {
   color: var(--opt);
   font-weight: 800;
+}
+
+/* ---------- Iteración 5: ilustraciones, estado, ensayo ---------- */
+.chapter-illustration {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1792 / 1024;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-block-end: 1rem;
+  background: color-mix(in oklch, var(--color-border) 20%, transparent);
+}
+
+.stage .chapter-illustration {
+  max-block-size: 28vh;
+}
+
+.vote-panel .tallies {
+  margin-block: 0.25rem 0.75rem;
+  gap: 0.4rem;
+}
+
+.vote-panel .section-title {
+  margin-block-start: 0.5rem;
+}
+
+.health-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.health-list dt {
+  font-weight: 700;
+}
+
+.health-list dd {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.small-text {
+  font-size: 0.9rem;
+}
+
+.crowd {
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: 1rem;
+  margin-block-start: 1rem;
 }

@@ -40,6 +40,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (NotFound $e) => response()->json(['error' => $e->getMessage()], 404));
         $exceptions->render(fn (InvalidSignature $e) => response()->json(['error' => 'Firma inválida'], 401));
         $exceptions->render(fn (MalformedNotification $e) => response()->json(['error' => $e->getMessage()], 400));
-        // 424 y no 502/504: detrás de Cloudflare esos códigos se reemplazan por su página y se pierde el mensaje.
-        $exceptions->render(fn (PaymentProviderError $e) => response()->json(['error' => 'El banco no respondió, intenta de nuevo'], 424));
+        // Nunca 502/504: detrás de Cloudflare se reemplazan por su página y se pierde el mensaje.
+        // Rechazo de Pey (4xx) → 424: reintentar no sirve. Pey caído o lento → 503 con Retry-After.
+        $exceptions->render(fn (PaymentProviderError $e) => match ($e->kind()) {
+            PaymentProviderError::CODI_NOT_ENABLED => response()->json([
+                'error' => 'CoDi todavía no está activado en la cuenta de Pey. En cuanto lo activen, los cobros funcionan.',
+                'type' => 'CODI_NOT_ENABLED',
+            ], 424),
+            PaymentProviderError::REJECTED => response()->json(['error' => 'El banco rechazó el cobro. Avísale al operador.', 'type' => 'PROVIDER_REJECTED'], 424),
+            default => response()->json(['error' => 'El banco no respondió, intenta de nuevo en un momento.', 'type' => 'PROVIDER_UNAVAILABLE'], 503, ['Retry-After' => '30']),
+        });
     })->create();

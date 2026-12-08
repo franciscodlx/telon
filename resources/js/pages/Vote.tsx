@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Channel, type ChapterView, type OptionKey, type ShowView, type StoryEvent, type VoteStatus, type VoteTicket } from '../api';
 import { boot } from '../boot';
+import { ChapterIllustration } from '../components/ChapterIllustration';
 import { Layout } from '../components/Layout';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
@@ -138,6 +139,7 @@ export function Vote({ showId }: { showId: string }) {
 function ChapterReading({ chapter }: { chapter: ChapterView }) {
   return (
     <article className="chapter" aria-labelledby={`cap-${chapter.id}`}>
+      <ChapterIllustration chapter={chapter} />
       <p className="eyebrow">{chapter.options.length ? `Capítulo ${chapter.number}` : 'Final'}</p>
       <h2 id={`cap-${chapter.id}`}>{chapter.title}</h2>
       {chapter.text.split(/\n+/).map((p, i) => (

@@ -49,3 +49,26 @@ it('el límite de votos usa la IP real que manda el túnel', function () {
     $from('203.0.113.1')->assertTooManyRequests();
     $from('203.0.113.2')->assertCreated(); // otra persona en la sala no paga el límite ajeno
 });
+
+it('el público simulado vota por la ruta real (QR → webhook firmado → voto)', function () {
+    simulator();
+    $show = createShow();
+    $chapter = currentChapter($show['id']);
+
+    $planned = $this->postJson('/api/simulator/crowd', ['chapterId' => $chapter['id'], 'votes' => 6, 'seconds' => 0, 'weights' => ['b' => 1]], admin())
+        ->assertAccepted()->json('planned');
+
+    expect($planned)->toBe(['b' => 6])
+        ->and(showView($show['id'])['payments'])->toBe(6)
+        ->and(currentChapter($show['id'])['tallies'][1])->toMatchArray(['key' => 'b', 'votes' => 6]);
+});
+
+it('el público simulado es solo para el operador y no existe en live', function () {
+    $show = createShow();
+    $body = ['chapterId' => currentChapter($show['id'])['id'], 'votes' => 1, 'seconds' => 0];
+
+    $this->postJson('/api/simulator/crowd', $body)->assertUnauthorized();
+    $this->postJson('/api/simulator/crowd', [...$body, 'votes' => 500], admin())->assertUnprocessable();
+    config(['telon.pey.mode' => 'live', 'telon.pey.api_key' => 'k', 'telon.pey.webhook_secret' => 'whsec_x']);
+    $this->postJson('/api/simulator/crowd', $body, admin())->assertNotFound();
+});

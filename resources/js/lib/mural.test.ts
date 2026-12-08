@@ -58,6 +58,7 @@ describe('mural', () => {
       title: 'Se levanta el telón',
       isFinal: false,
       decided: 'b',
+      illustrated: false,
       strokes: [
         { seed: 1, optionKey: 'a', amountCents: 500, late: false },
         { seed: 2, optionKey: 'b', amountCents: 500, late: false },

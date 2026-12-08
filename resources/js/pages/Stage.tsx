@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChapterView, type OptionKey, type ShowView, type StoryEvent, type VoteTicket } from '../api';
 import { boot, writerName } from '../boot';
+import { ChapterIllustration } from '../components/ChapterIllustration';
 import { Layout } from '../components/Layout';
 import { MuralLegend, MuralView, useMural } from '../components/MuralView';
 import { OptionMark } from '../components/OptionMark';
@@ -47,7 +48,7 @@ export function Stage({ showId }: { showId: string }) {
       }
       if (e.type === 'ChapterOpened') pendingNarration.current = String(e.payload['chapterId'] ?? '');
       if (e.type === 'VotingClosed') narrator.say([text]);
-      announce(text);
+      if (e.type !== 'ChapterIllustrated') announce(text);
     },
     [narrator],
   );
@@ -152,6 +153,7 @@ export function Stage({ showId }: { showId: string }) {
 function ChapterText({ chapter }: { chapter: ChapterView }) {
   return (
     <article className="chapter" aria-labelledby={`cap-${chapter.id}`}>
+      <ChapterIllustration chapter={chapter} eager />
       <p className="eyebrow">{chapter.options.length ? `Capítulo ${chapter.number}` : 'Final'}</p>
       <h2 id={`cap-${chapter.id}`}>{chapter.title}</h2>
       {chapter.text.split(/\n+/).map((p, i) => (
@@ -167,26 +169,22 @@ function VotingStage({ show, chapter }: { show: ShowView; chapter: ChapterView }
     <div className="stage-grid">
       <div className="stage-story">
         <ChapterText chapter={chapter} />
-        <section aria-labelledby="count-title">
-          <h2 id="count-title" className="section-title">
-            Cómo va
-          </h2>
-          <VotingClock chapter={chapter} />
-          <Tallies chapter={chapter} large />
-        </section>
       </div>
       <section className="vote-panel" aria-labelledby="vote-title">
         <h2 id="vote-title">¿Cómo sigue? Escanea con la app de tu banco</h2>
         <p className="muted">
           Cada voto cuesta <strong>{show.votePriceLabel}</strong> con CoDi. Gana la opción con más dinero.
         </p>
+        <VotingClock chapter={chapter} />
         <div className="qr-grid">
           {chapter.options.map((o) => (
             <OptionQr key={`${chapter.id}-${o.key}`} chapter={chapter} optionKey={o.key} label={o.label} />
           ))}
         </div>
+        <h3 className="section-title">Cómo va</h3>
+        <Tallies chapter={chapter} />
         <div className="phone-cta">
-          <Qr value={voteUrl} label={`Código QR para votar desde el celular: ${voteUrl}`} size={110} />
+          <Qr value={voteUrl} label={`Código QR para votar desde el celular: ${voteUrl}`} size={96} />
           <p>
             ¿Prefieres que el cobro te llegue al celular? Escanea aquí o abre{' '}
             <strong>{voteUrl.replace(/^https?:\/\//, '')}</strong>
@@ -201,6 +199,7 @@ function VotingStage({ show, chapter }: { show: ShowView; chapter: ChapterView }
 function OptionQr({ chapter, optionKey, label }: { chapter: ChapterView; optionKey: OptionKey; label: string }) {
   const [ticket, setTicket] = useState<VoteTicket | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [codiOff, setCodiOff] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const id = optionIdentity[optionKey];
 
@@ -213,13 +212,17 @@ function OptionQr({ chapter, optionKey, label }: { chapter: ChapterView; optionK
         if (!alive) return;
         setTicket(t);
         setError(null);
+        setCodiOff(false);
         // Pedir otro poco antes de que venza (el servidor devuelve el mismo si sigue vigente).
         const msLeft = Date.parse(t.expiresAt) - Date.now() - 30_000;
         timer = setTimeout(() => void load(), Math.max(10_000, msLeft));
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof ApiError ? e.message : 'No se pudo generar el QR');
-        timer = setTimeout(() => void load(), 5_000);
+        const off = e instanceof ApiError && e.type === 'CODI_NOT_ENABLED';
+        setCodiOff(off);
+        setError(off ? 'CoDi aún no está activo en la cuenta de Pey.' : e instanceof ApiError ? e.message : 'No se pudo generar el QR');
+        // Sin CoDi no tiene caso insistir cada 5 s: se vuelve a probar cada minuto.
+        timer = setTimeout(() => void load(), off ? 60_000 : 5_000);
       }
     };
     void load();
@@ -249,12 +252,16 @@ function OptionQr({ chapter, optionKey, label }: { chapter: ChapterView; optionK
         <Qr
           value={ticket.qrString}
           label={`Código QR CoDi para votar por la opción ${id.letter} (${id.shapeName}), ${ticket.amountLabel}`}
-          size={170}
+          size={150}
         />
       ) : (
         <div className="qr-placeholder" aria-hidden="true" />
       )}
-      {error && <p className="error-msg visible">{error}</p>}
+      {error && (
+        <p className={codiOff ? 'notice small-text' : 'error-msg visible'} data-testid="qr-error">
+          {error}
+        </p>
+      )}
       {boot.simulator && ticket && (
         <button type="button" className="ghost small" onClick={() => void simulate()} disabled={simulating}>
           Simular pago<span className="visually-hidden"> por {id.letter}</span> (demo)
