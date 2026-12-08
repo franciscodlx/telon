@@ -1,0 +1,96 @@
+# Telón — la historia que paga el público
+
+> Hackatón México 2026 · reto «Experiencias para una demo en vivo» · caso **11. La historia que paga el público**
+> (con 12 *Mural colectivo* y 13 *Música que responde al dinero* como capas en las iteraciones 3).
+
+Una función en vivo donde **cada pago CoDi es un voto**. La pantalla grande muestra el capítulo y un QR por
+cada salida posible; el público paga desde su app bancaria, el servidor **confirma el cargo con Pey**, lo cuenta
+**una sola vez**, y cuando la votación cierra (por meta, por tiempo o a mano) **Claude escribe el siguiente
+capítulo** siguiendo lo que el público eligió. Si la IA falla, un narrador de respaldo toma la palabra: la
+función nunca se queda en silencio.
+
+```
+ pantalla ─ QR por opción ─▶ app bancaria ─ CoDi ─▶ Pey ─ webhook firmado ─▶ /webhooks/pey
+                                                     ▲                         │ verifica firma
+                                                     └── GET /transaction ◀────┤ confirma en Pey
+                                                                               │ libro por transactionId
+                     Claude (cola) ◀── votación cerrada ◀── meta / tiempo ◀────┘ suma el voto
+```
+
+## Cómo empezar (≤ 2 min, sin dinero real)
+
+Requisitos: PHP 8.4, Composer, Node 22.
+
+```bash
+composer install && npm install       # npm install activa husky
+cp .env.example .env && php artisan key:generate   # (ya existe si clonaste en esta máquina)
+php artisan migrate
+composer demo                         # función completa con el simulador de Pey, en consola
+composer dev                          # API en http://localhost:7270 + cola + logs
+php artisan schedule:work             # (otra terminal) cierre por tiempo + conciliación cada 30 s
+```
+
+Crear una función y votar por la API (el token está en `.env` → `ADMIN_TOKEN`):
+
+```bash
+curl -sX POST localhost:7270/api/shows -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title":"La noche del faro","premise":"Una farera descubre que su faro guía barcos que no existen.","votePrice":5,"maxChapters":3,"goal":10}'
+curl -sX POST localhost:7270/api/chapters/<chapterId>/votes -H 'Content-Type: application/json' -d '{"option":"b","channel":"qr"}'
+curl -sX POST localhost:7270/api/simulator/payments -H 'Content-Type: application/json' -d '{"ref":"<codiQrId>","deliveries":3}'
+curl -s localhost:7270/api/shows/<showId>
+```
+
+## Dónde va tu API key de Pey
+
+En el archivo **`.env` de la raíz de este repo** (ignorado por git; nunca en el código ni en el chat):
+
+| Variable | De dónde sale |
+|---|---|
+| `PEY_API_KEY` | Portal de Pey → API keys. **Usa una key propia para Telón**: Pey permite un webhook por key, y Arranca/Prende ya tienen la suya. |
+| `PEY_WEBHOOK_SECRET` | El `whsec_…` que Pey muestra **una sola vez** al registrar el webhook `https://telon.franciscodlx.dev/webhooks/pey`. |
+| `PEY_MODE` | `simulator` (por defecto) o `live`. **`live` cobra dinero real**: Pey no tiene sandbox. |
+| `ANTHROPIC_API_KEY` | Solo si `STORY_WRITER=claude`. |
+
+En el homelab el `.env` vive en el servidor con permisos `600` (iteración 4).
+
+## Calidad
+
+```bash
+composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectura)
+```
+
+- **112 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+  Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
+  pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
+- Husky: `commit-msg` → commitlint (Conventional Commits en español) · `pre-commit` → lint-staged (Pint) + `composer check`.
+
+## API
+
+| Método | Ruta | Quién | Qué |
+|---|---|---|---|
+| `POST` | `/api/shows` | operador | Crea la función; el capítulo 1 se escribe en la cola |
+| `GET` | `/api/shows/{id}` | público | Vista completa: capítulos, conteos, etapa (`writing`/`voting`/`finished`) |
+| `GET` | `/api/shows/{id}/events?after=N` | público | Bitácora de hechos para ponerse al día |
+| `POST` | `/api/chapters/{id}/votes` | público | Emite el cobro: `{"option":"a","channel":"qr"}` o `{"channel":"push","phone":"55…"}` |
+| `POST` | `/api/chapters/{id}/close` | operador | Cierra la votación a mano |
+| `POST` | `/api/shows/{id}/advance` | operador | Red de seguridad: pide escribir el siguiente capítulo (idempotente) |
+| `POST` | `/api/operator/reconcile` | operador | «Conciliar ahora» contra Pey |
+| `GET` | `/api/operator/webhooks` | operador | Panel «Notificaciones del banco» |
+| `POST` | `/webhooks/pey` | Pey | Webhook firmado (Standard Webhooks) |
+| `POST` | `/api/simulator/payments` | público (solo simulador) | «Paga» un cobro emitido; `deliveries` 0 = webhook perdido, >1 = duplicados |
+
+## Roadmap por iteraciones
+
+1. ✅ **Núcleo** — dominio + casos de uso (arquitectura limpia), Pey QR/notificación/confirmación, simulador,
+   idempotencia en 3 capas, conciliación, narrador Claude + respaldo en cola, cierre por meta/tiempo/mano, demo de consola, ADR 0001–0006.
+2. **Escenario accesible** — React en Vite: pantalla grande (`/f/{id}`) con QR por opción, conteo en vivo,
+   narración por voz con subtítulos; voto desde el celular (`/v/{id}`); panel de operador. Reverb (WebSockets) +
+   bitácora como respaldo. Playwright + axe.
+3. **Capas del reto** — 12 *Mural colectivo* (cada capítulo se ilustra y el mural crece) y 13 *Música que responde
+   al dinero* (Web Audio: tempo e instrumentos según la opción líder y lo recaudado). Evals del narrador.
+4. **Infra y ensayo** — Docker (FrankenPHP + cola + scheduler + Reverb), despliegue en nitro-lab con túnel de
+   Cloudflare (`telon.franciscodlx.dev`), CI en el hub `ci/`, smoke de solo lectura y ensayo con un cargo real de $1.
+
+Puertos reservados: 7270 (app), 7271 (Vite), 7272 (Reverb), 7279 (E2E).
+
+Documentación: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · decisiones en [`docs/adr/`](docs/adr/).
