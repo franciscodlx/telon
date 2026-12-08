@@ -290,6 +290,9 @@ function ControlPanel({ showId }: { showId: string }) {
         <a href={`/v/${show.id}`} target="_blank" rel="noopener">
           Abrir página de voto<span className="visually-hidden"> (pestaña nueva)</span>
         </a>
+        <a href={`/m/${show.id}`} target="_blank" rel="noopener">
+          Abrir mural<span className="visually-hidden"> (pestaña nueva)</span>
+        </a>
         <span className="muted">Liga para el público: {`${origin}/v/${show.id}`}</span>
       </p>
       <dl className="stats">

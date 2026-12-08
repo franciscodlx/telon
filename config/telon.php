@@ -30,6 +30,8 @@ return [
         // scripted: sin red, determinista · claude: Claude escribe (con respaldo guionado si falla).
         'writer' => env('STORY_WRITER', 'scripted'),
         'model' => env('STORY_MODEL', 'claude-opus-5-5'),
+        // Solo se usa para saber si está configurada (el SDK la lee del entorno).
+        'api_key' => env('ANTHROPIC_API_KEY'),
         // Esfuerzo bajo: en vivo importa la latencia; la calidad se mide con ensayos.
         'effort' => env('STORY_EFFORT', 'low'),
         'timeout_seconds' => (float) env('STORY_TIMEOUT_SECONDS', 25),

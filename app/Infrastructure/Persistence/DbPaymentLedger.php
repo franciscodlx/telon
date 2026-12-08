@@ -8,6 +8,7 @@ use App\Application\Ports\Clock;
 use App\Application\Ports\LedgerEntry;
 use App\Application\Ports\PaymentLedger;
 use App\Domain\Money;
+use App\Domain\PaymentChannel;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class DbPaymentLedger implements PaymentLedger
@@ -41,5 +42,24 @@ final readonly class DbPaymentLedger implements PaymentLedger
     public function countForShow(string $showId): int
     {
         return $this->db->table('charges')->where('show_id', $showId)->count();
+    }
+
+    public function listForShow(string $showId): array
+    {
+        return array_values($this->db->table('charges')
+            ->where('show_id', $showId)
+            ->orderBy('recorded_at')->orderBy('transaction_id')
+            ->get()
+            ->map(fn (\stdClass $row): LedgerEntry => new LedgerEntry(
+                transactionId: (string) $row->transaction_id,
+                paymentRequestId: (string) $row->payment_request_id,
+                showId: (string) $row->show_id,
+                chapterId: (string) $row->chapter_id,
+                optionKey: (string) $row->option_key,
+                amount: Money::cents((int) $row->amount_cents),
+                channel: PaymentChannel::from((string) $row->channel),
+                late: (bool) $row->late,
+                paidAt: Time::required($row->paid_at),
+            ))->all());
     }
 }

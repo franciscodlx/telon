@@ -886,3 +886,110 @@ td {
     transition: none !important;
   }
 }
+
+/* ---------- Sonido (caso 13) ---------- */
+.stage-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+  min-block-size: 44px;
+}
+
+.volume input {
+  inline-size: 7rem;
+  min-block-size: auto;
+  padding: 0;
+  border: 0;
+}
+
+.music-caption {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+/* ---------- Mural colectivo (caso 12) ---------- */
+.mural {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem 2rem;
+}
+
+.mural-compact {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.mural-panel {
+  margin: 0;
+  border: 2px solid var(--color-border);
+  border-radius: 14px;
+  padding: 0.5rem;
+  background: var(--color-surface);
+}
+
+.mural-panel.decided {
+  border-color: var(--opt);
+  border-width: 3px;
+}
+
+.mural-panel svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.mural-panel .canvas {
+  fill: color-mix(in oklch, var(--color-gold) 8%, var(--color-bg));
+}
+
+.mural-panel figcaption {
+  padding: 0.4rem 0.25rem 0;
+  font-weight: 600;
+}
+
+.panel-number {
+  color: var(--color-gold);
+  font-weight: 800;
+}
+
+.stroke.opt-a {
+  fill: var(--opt-a);
+}
+
+.stroke.opt-b {
+  fill: var(--opt-b);
+}
+
+.stroke.opt-c {
+  fill: var(--opt-c);
+}
+
+.stroke.late {
+  fill: var(--color-gold);
+}
+
+.stroke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stroke-in 500ms ease-out;
+}
+
+@keyframes stroke-in {
+  from {
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+
+.mural-legend .legend-item {
+  color: var(--opt);
+  font-weight: 800;
+}

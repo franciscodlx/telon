@@ -169,3 +169,30 @@ export const api = {
   webhooks: () =>
     call<{ mode: string; deliveries: WebhookDeliveryRow[] }>('GET', '/operator/webhooks', undefined, true),
 };
+
+export interface MuralStroke {
+  seed: number;
+  optionKey: OptionKey;
+  amountCents: number;
+  late: boolean;
+}
+
+export interface MuralPanel {
+  chapterId: string;
+  number: number;
+  title: string;
+  isFinal: boolean;
+  decided: OptionKey | null;
+  strokes: MuralStroke[];
+}
+
+export interface Mural {
+  showId: string;
+  title: string;
+  strokeCount: number;
+  panels: MuralPanel[];
+}
+
+export const muralApi = {
+  get: (showId: string) => call<Mural>('GET', `/shows/${encodeURIComponent(showId)}/mural`),
+};

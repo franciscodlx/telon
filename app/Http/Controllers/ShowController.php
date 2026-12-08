@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Application\Ports\ChapterWritingQueue;
 use App\Application\Ports\ShowRepository;
 use App\Application\UseCases\CreateShow;
+use App\Application\UseCases\GetMural;
 use App\Application\UseCases\GetShowView;
 use App\Domain\Show;
 use App\Http\Requests\CreateShowRequest;
@@ -49,6 +50,12 @@ final class ShowController
         $sequence = $feed->lastSequence($showId);
 
         return response()->json([...$view->execute($showId), 'lastSequence' => $sequence]);
+    }
+
+    /** Mural colectivo: un trazo por pago, agrupados por capítulo. */
+    public function mural(string $showId, GetMural $mural): JsonResponse
+    {
+        return response()->json($mural->execute($showId));
     }
 
     /** Bitácora para ponerse al día (o para sondear si no hay WebSockets). */

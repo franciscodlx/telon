@@ -33,6 +33,11 @@ final class PageController
         return $this->page('vote', $showId);
     }
 
+    public function mural(string $showId): View
+    {
+        return $this->page('mural', $showId);
+    }
+
     private function page(string $page, ?string $showId = null): View
     {
         return view('telon', ['boot' => [

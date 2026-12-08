@@ -37,6 +37,10 @@ Abre **http://localhost:7270/operador** (token: `ADMIN_TOKEN` del `.env`), crea 
 | Escenario | `/f/{id}` | Proyector: capítulo, un QR CoDi por opción, conteo en vivo, narración por voz con subtítulos |
 | Voto | `/v/{id}` | Celular: leer o escuchar, elegir, cobro CoDi al celular y confirmación «tu voto contó» |
 | Operador | `/operador` | Crear funciones, cerrar votación, reintentar escritura, conciliar, notificaciones del banco |
+| Mural | `/m/{id}` | Segunda pantalla: el mural colectivo crece con cada pago (caso 12) |
+
+En el escenario, **«Activar música»** enciende la música que responde al dinero (caso 13): la opción que va ganando
+elige el modo, el dinero sube el tempo, cada voto suena como campanita y la música se describe en texto.
 
 Crear una función y votar por la API (el token está en `.env` → `ADMIN_TOKEN`):
 
@@ -66,15 +70,17 @@ En el homelab el `.env` vive en el servidor con permisos `600` (iteración 4).
 ```bash
 composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectura)
 npm run check       # lo anterior + TypeScript estricto + Vitest
+composer eval       # evals del narrador (guionado, gratis) · composer eval:claude = Claude real (cuesta)
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **122 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **140 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
-- **11 pruebas** Vitest (formato, frases de narración, eventos) y **26 E2E** Playwright (escritorio + celular):
-  recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por sondeo,
-  final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
+- **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **32 E2E** Playwright (escritorio +
+  celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por
+  sondeo, mural en vivo, música, final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
+- **Evals del narrador** (`evals/narrator.jsonl`, 8 casos × 10 criterios, gate ≥ 0.9; ADR 0011).
 - Husky: `commit-msg` → commitlint (Conventional Commits en español) · `pre-commit` → lint-staged (Pint) + `composer check`.
 
 ## API
@@ -84,6 +90,7 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 | `POST` | `/api/shows` | operador | Crea la función; el capítulo 1 se escribe en la cola |
 | `GET` | `/api/shows/{id}` | público | Vista completa: capítulos, conteos, etapa (`writing`/`voting`/`finished`) |
 | `GET` | `/api/shows/{id}/events?after=N` | público | Bitácora de hechos para ponerse al día (la vista trae `lastSequence`) |
+| `GET` | `/api/shows/{id}/mural` | público | Mural colectivo: un trazo por pago, por capítulo |
 | `GET` | `/api/votes/{paymentRequestId}` | público | Estado del voto del celular (`paid` para notificaciones) |
 | `POST` | `/api/chapters/{id}/votes` | público | Emite el cobro: `{"option":"a","channel":"qr"}` o `{"channel":"push","phone":"55…"}` |
 | `POST` | `/api/chapters/{id}/close` | operador | Cierra la votación a mano |
@@ -100,8 +107,8 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 2. ✅ **Escenario accesible** — React en Vite: pantalla grande (`/f/{id}`) con QR por opción, conteo en vivo,
    narración por voz con subtítulos; voto desde el celular (`/v/{id}`); panel de operador. Reverb (WebSockets) +
    bitácora como respaldo. Playwright + axe. ADR 0007–0008.
-3. **Capas del reto** — 12 *Mural colectivo* (cada capítulo se ilustra y el mural crece) y 13 *Música que responde
-   al dinero* (Web Audio: tempo e instrumentos según la opción líder y lo recaudado). Evals del narrador.
+3. ✅ **Capas del reto** — 12 *Mural colectivo* (cada pago pinta una figura; el mural crece por capítulo) y 13 *Música que responde
+   al dinero* (Web Audio: tempo e instrumentos según la opción líder y lo recaudado). Evals del narrador. ADR 0009–0011.
 4. **Infra y ensayo** — Docker (FrankenPHP + cola + scheduler + Reverb), despliegue en nitro-lab con túnel de
    Cloudflare (`telon.franciscodlx.dev`), CI en el hub `ci/`, smoke de solo lectura y ensayo con un cargo real de $1.
 

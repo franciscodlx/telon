@@ -33,6 +33,7 @@ it('sirve cada pantalla con su configuración de arranque', function (string $ur
     'operador' => ['/operador', 'operator', null],
     'escenario' => ['/f/01JABC', 'stage', '01JABC'],
     'celular' => ['/v/01JABC', 'vote', '01JABC'],
+    'mural' => ['/m/01JABC', 'mural', '01JABC'],
 ]);
 
 it('entrega la conexión de Reverb al navegador cuando está activo', function () {

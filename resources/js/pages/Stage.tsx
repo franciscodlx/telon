@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChapterView, type OptionKey, type ShowView, type StoryEvent, type VoteTicket } from '../api';
 import { boot } from '../boot';
 import { Layout } from '../components/Layout';
+import { MuralLegend, MuralView, useMural } from '../components/MuralView';
 import { OptionMark } from '../components/OptionMark';
 import { Qr } from '../components/Qr';
 import { Tallies } from '../components/Tallies';
@@ -11,7 +12,9 @@ import { describeEvent } from '../lib/events';
 import { currentChapter, decisionSentence, formatCents, narration } from '../lib/format';
 import { useShowLive } from '../lib/live';
 import { optionIdentity } from '../lib/options';
+import type { Mood } from '../lib/music';
 import { useNarrator } from '../lib/speech';
+import { useMusic } from '../lib/use-music';
 
 interface Cheer {
   id: number;
@@ -27,6 +30,7 @@ export function Stage({ showId }: { showId: string }) {
   const narrator = useNarrator();
   const [cheers, setCheers] = useState<Cheer[]>([]);
   const pendingNarration = useRef<string | null>(null);
+  const sound = useRef<{ chime: (m: Mood, cents: number) => void; fanfare: (m: Mood) => void } | null>(null);
 
   const onEvent = useCallback(
     (e: StoryEvent) => {
@@ -35,6 +39,11 @@ export function Stage({ showId }: { showId: string }) {
         const key = e.payload['optionKey'];
         const cheer = { id: e.sequence, text, optionKey: (typeof key === 'string' ? key : null) as OptionKey | null };
         setCheers((list) => [cheer, ...list].slice(0, 4));
+        if (cheer.optionKey) sound.current?.chime(cheer.optionKey, Number(e.payload['amountCents'] ?? 0));
+      }
+      if (e.type === 'VotingClosed') {
+        const winner = (e.payload['winner'] as { key?: OptionKey } | undefined)?.key;
+        if (winner) sound.current?.fanfare(winner);
       }
       if (e.type === 'ChapterOpened') pendingNarration.current = String(e.payload['chapterId'] ?? '');
       if (e.type === 'VotingClosed') narrator.say([text]);
@@ -45,6 +54,8 @@ export function Stage({ showId }: { showId: string }) {
 
   const { show, error, connection } = useShowLive(showId, onEvent);
   const chapter = show ? currentChapter(show) : null;
+  const music = useMusic(show);
+  sound.current = music;
 
   // Narrar el capítulo nuevo cuando la vista ya lo trae.
   useEffect(() => {
@@ -54,11 +65,33 @@ export function Stage({ showId }: { showId: string }) {
     }
   }, [chapter, narrator]);
 
-  const voiceButton = narrator.available ? (
-    <button type="button" className="ghost" aria-pressed={narrator.enabled} onClick={narrator.toggle}>
-      {narrator.enabled ? 'Narración por voz: activa' : 'Activar narración por voz'}
-    </button>
-  ) : null;
+  const controls = (
+    <div className="stage-controls" role="group" aria-label="Sonido">
+      {narrator.available && (
+        <button type="button" className="ghost" aria-pressed={narrator.enabled} onClick={narrator.toggle}>
+          {narrator.enabled ? 'Narración: activa' : 'Activar narración'}
+        </button>
+      )}
+      {music.available && (
+        <>
+          <button type="button" className="ghost" aria-pressed={music.playing} onClick={music.toggle}>
+            {music.playing ? 'Música: sonando' : 'Activar música'}
+          </button>
+          <label className="volume">
+            <span>Volumen</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={music.volume}
+              onChange={(e) => music.changeVolume(Number(e.target.value))}
+            />
+          </label>
+        </>
+      )}
+    </div>
+  );
 
   if (!show) {
     return (
@@ -71,7 +104,7 @@ export function Stage({ showId }: { showId: string }) {
   }
 
   return (
-    <Layout connection={connection} wide aside={voiceButton}>
+    <Layout connection={connection} wide aside={controls}>
       <div className="stage">
         <header className="stage-head">
           <h1>{show.title}</h1>
@@ -83,6 +116,11 @@ export function Stage({ showId }: { showId: string }) {
           </p>
         </header>
 
+        {music.playing && (
+          <p className="music-caption" data-testid="music">
+            <span aria-hidden="true">♪</span> {music.description}
+          </p>
+        )}
         {error && (
           <p className="error-banner" role="alert">
             {error}
@@ -219,7 +257,7 @@ function OptionQr({ chapter, optionKey, label }: { chapter: ChapterView; optionK
       {error && <p className="error-msg visible">{error}</p>}
       {boot.simulator && ticket && (
         <button type="button" className="ghost small" onClick={() => void simulate()} disabled={simulating}>
-          Simular pago <span className="visually-hidden">por {id.letter} </span>(demo)
+          Simular pago<span className="visually-hidden"> por {id.letter}</span> (demo)
         </button>
       )}
     </figure>
@@ -246,6 +284,7 @@ function WritingStage({ show }: { show: ShowView }) {
 }
 
 function FinishedStage({ show }: { show: ShowView }) {
+  const mural = useMural(show);
   return (
     <section className="finished" aria-labelledby="fin-title">
       <h2 id="fin-title">Fin</h2>
@@ -253,6 +292,10 @@ function FinishedStage({ show }: { show: ShowView }) {
         La sala escribió esta historia con {show.payments} {show.payments === 1 ? 'pago' : 'pagos'} CoDi:{' '}
         {formatCents(show.raisedCents)}.
       </p>
+      <h3>El mural que pintó la sala</h3>
+      <MuralLegend />
+      <MuralView mural={mural} compact />
+      <h3>La historia completa</h3>
       <ol className="story-recap">
         {show.chapters.map((c) => (
           <li key={c.id}>

@@ -29,8 +29,21 @@ final class ScriptedStoryWriter implements StoryWriter
         ['Cambiar el final del guion', 'Pedir ayuda al público', 'Apagar todas las luces'],
     ];
 
+    /** Pasajes intermedios: el respaldo debe sonar a función, no a mensaje de error (90–140 palabras). */
+    private const array MIDDLES = [
+        'Las cortinas de terciopelo se movieron sin que nadie las tocara, y un olor a palomitas tibias llenó el pasillo. '
+        .'En la tercera fila, una niña señaló algo brillante que rodaba despacio hacia el escenario.',
+        'Desde la cabina de luces llegó una melodía antigua, de esas que se tararean sin saber por qué. '
+        .'Los reflectores giraron solos y dibujaron un camino dorado entre las butacas vacías.',
+        'Un viento frío sopló desde los camerinos y apagó las velas del fondo, una por una. '
+        .'Sobre las tablas quedó una huella pequeña, todavía húmeda, que apuntaba hacia la puerta lateral.',
+        'El reloj del vestíbulo dio las doce aunque apenas eran las nueve. '
+        .'Alguien dejó caer un abanico de papel, y al abrirse mostró un mapa del teatro con una cruz marcada en rojo.',
+    ];
+
     public function write(StoryBrief $brief): WrittenChapter
     {
+        $middle = self::MIDDLES[($brief->number - 1) % count(self::MIDDLES)];
         $title = self::TITLES[($brief->number - 1) % count(self::TITLES)];
         $opening = $brief->number === 1
             ? "Todo comenzó así: {$brief->premise}"
@@ -39,7 +52,7 @@ final class ScriptedStoryWriter implements StoryWriter
         if ($brief->isFinal()) {
             return new WrittenChapter(
                 $title,
-                "{$opening} Las piezas encajaron una por una, como si cada peso del público hubiera sido una pista. "
+                "{$opening} {$middle} Las piezas encajaron una por una, como si cada peso del público hubiera sido una pista. "
                 .'Al final, la protagonista entendió que el camino lo habían trazado todos juntos. Y entonces, por fin, cayó el telón.',
                 [],
             );
@@ -47,7 +60,7 @@ final class ScriptedStoryWriter implements StoryWriter
 
         return new WrittenChapter(
             $title,
-            "{$opening} El escenario crujió, una luz parpadeó al fondo y alguien susurró desde las butacas. "
+            "{$opening} {$middle} El escenario crujió, una luz parpadeó al fondo y alguien susurró desde las butacas. "
             .'Nada era lo que parecía, y la siguiente decisión cambiaría el rumbo de la noche. ¿Qué debería pasar ahora?',
             self::OPTIONS[($brief->number - 1) % count(self::OPTIONS)],
         );

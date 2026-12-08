@@ -59,4 +59,13 @@ El scheduler (`schedule:work`) corre `CloseDueVotings` cada 5 s y `ReconcilePaym
 | Operador | `/operador` | Crear funciones, cerrar votación, reintentar escritura, conciliar, notificaciones del banco |
 | Escenario | `/f/{id}` | Pantalla grande: capítulo, QR CoDi por opción, conteo en vivo, voz + subtítulos |
 | Voto | `/v/{id}` | Celular: leer/escuchar, elegir, cobro CoDi al celular, «tu voto contó» |
+| Mural | `/m/{id}` | Mural colectivo en vivo (ADR 0009) |
+
+## Capas del reto (ADR 0009–0011)
+
+- **Mural (12):** `GetMural` lee el libro de cargos (`PaymentLedger::listForShow`) → semilla por cargo → la web pinta
+  figuras deterministas (`lib/mural.ts`). Sale del mismo libro idempotente: un duplicado no pinta dos veces.
+- **Música (13):** solo en el navegador. `lib/music.ts` (reglas puras: puntera → modo, dinero → tempo/intensidad,
+  urgencia) + `lib/music-engine.ts` (Web Audio). Se describe en texto.
+- **Evals:** `app/Application/Evals/NarratorScorer` + `telon:eval-narrator` sobre `evals/narrator.jsonl`.
 

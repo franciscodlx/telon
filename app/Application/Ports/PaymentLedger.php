@@ -15,4 +15,11 @@ interface PaymentLedger
     public function totalForShow(string $showId): Money;
 
     public function countForShow(string $showId): int;
+
+    /**
+     * Cargos de la función en el orden en que se registraron (para el mural).
+     *
+     * @return list<LedgerEntry>
+     */
+    public function listForShow(string $showId): array;
 }

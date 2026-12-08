@@ -13,9 +13,10 @@ escribe el siguiente capítulo. Guía: `README.md`. Arquitectura: `docs/ARCHITEC
 - **Idempotencia (ADR 0002):** cualquier efecto nuevo de un pago va en `PaymentApplier` (lo usan webhook y conciliación), dentro de la `UnitOfWork`; publicar y encolar solo vía `AfterCommit`.
 - **Webhooks** en `routes/webhooks.php`, fuera del grupo `web` (sin CSRF/sesión). Las pruebas omiten CSRF: valida a mano con `composer demo` o HTTP real.
 - Composición solo en `app/Providers/TelonServiceProvider.php`.
+- **Narrador:** si cambias el prompt, el modelo o el guion de respaldo, corre `composer eval` (y `composer eval:claude` solo si el usuario lo pide: cuesta). El mural sale del libro de cargos (ADR 0009); la música son reglas puras en `lib/music.ts` (ADR 0010).
 - **Web** en `resources/js` (React + TS estricto, ADR 0008): accesibilidad verificada con axe en E2E; opciones por letra + figura + color, nunca solo color. Tiempo real (ADR 0007): todo hecho nuevo va por `EventPublisher` (bitácora con secuencia + Reverb); el navegador deduplica por secuencia.
 
 ## Comandos
 
-- `composer check` (Pint + PHPStan nivel 8 + Pest) · `npm run check` (+ TypeScript + Vitest) · `npm run e2e` (Playwright + axe, :7279) · `composer demo` · `composer dev` (app :7270 + cola + scheduler + Reverb :7272 + Vite :7271).
+- `composer check` (Pint + PHPStan nivel 8 + Pest) · `npm run check` (+ TypeScript + Vitest) · `npm run e2e` (Playwright + axe, :7279) · `composer eval` (evals del narrador) · `composer demo` · `composer dev` (app :7270 + cola + scheduler + Reverb :7272 + Vite :7271).
 - Pruebas puntuales: `php artisan test --compact --filter=...`.

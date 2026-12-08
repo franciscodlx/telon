@@ -318,6 +318,10 @@ function TicketView({
       {paid ? (
         <>
           <p className="lead">Pagaste {ticket.amountLabel}. Mira la pantalla: tu voto ya está en la cuenta.</p>
+          <p>
+            Tu pago pintó un <span aria-hidden="true">{id.shape}</span> {id.shapeName} en el{' '}
+            <a href={`/m/${show.id}`}>mural colectivo</a>.
+          </p>
           {sameChapter && <Tallies chapter={chapter} />}
         </>
       ) : closed ? (

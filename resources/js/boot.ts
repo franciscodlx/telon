@@ -7,7 +7,7 @@ export interface Realtime {
 }
 
 export interface Boot {
-  page: 'home' | 'operator' | 'stage' | 'vote';
+  page: 'home' | 'operator' | 'stage' | 'vote' | 'mural';
   showId: string | null;
   simulator: boolean;
   writer: 'claude' | 'scripted';

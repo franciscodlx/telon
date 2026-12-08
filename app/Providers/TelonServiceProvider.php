@@ -90,13 +90,14 @@ final class TelonServiceProvider extends ServiceProvider
             )
             : $app->make(PeySimulator::class));
 
+        $this->app->bind(ClaudeStoryWriter::class, fn (Application $app) => new ClaudeStoryWriter(
+            $app->make(AnthropicClient::class),
+            (string) config('telon.story.model'),
+            (string) config('telon.story.effort'),
+        ));
         $this->app->bind(StoryWriter::class, fn (Application $app) => config('telon.story.writer') === 'claude'
             ? new FallbackStoryWriter(
-                new ClaudeStoryWriter(
-                    $app->make(AnthropicClient::class),
-                    (string) config('telon.story.model'),
-                    (string) config('telon.story.effort'),
-                ),
+                $app->make(ClaudeStoryWriter::class),
                 new ScriptedStoryWriter,
                 Log::channel(),
             )
