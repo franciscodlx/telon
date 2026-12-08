@@ -53,7 +53,18 @@ return [
         'moderator' => env('WISH_MODERATOR', 'scripted'),
         'price_multiplier' => (int) env('WISH_PRICE_MULTIPLIER', 3),
         'timeout_seconds' => (float) env('WISH_MODERATOR_TIMEOUT_SECONDS', 8),
+        // Encargos por IP y minuto: cada uno es una llamada a Muse.
+        'rate_per_minute' => (int) env('WISH_RATE_PER_MINUTE', 10),
     ],
+
+    // Notificaciones de cobro al mismo celular cada 10 minutos (evita inundar el teléfono de otra persona).
+    'push_per_phone_per_10_minutes' => (int) env('TELON_PUSH_PER_PHONE', 3),
+
+    // Intentos fallidos del token de operador por IP y minuto antes de bloquear (fuerza bruta).
+    'admin_failures_per_minute' => (int) env('TELON_ADMIN_FAILURES_PER_MINUTE', 10),
+
+    // Tamaño máximo del cuerpo de un webhook (los de Pey pesan menos de 2 KB).
+    'webhook_max_bytes' => (int) env('TELON_WEBHOOK_MAX_BYTES', 65536),
 
     // Límite de cobros que un mismo IP puede pedir por minuto (en un foro muchos celulares comparten red).
     'vote_rate_per_minute' => (int) env('TELON_VOTE_RATE_PER_MINUTE', 60),

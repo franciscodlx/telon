@@ -17,6 +17,11 @@ final class PeyWebhookController
 {
     public function __invoke(Request $request, HandlePaymentNotification $handle): JsonResponse
     {
+        // Los avisos de Pey pesan menos de 2 KB: no verificamos firmas de cuerpos enormes.
+        $length = (int) $request->headers->get('content-length', '0');
+        if ($length > (int) config('telon.webhook_max_bytes') || strlen($request->getContent()) > (int) config('telon.webhook_max_bytes')) {
+            return response()->json(['error' => 'Aviso demasiado grande'], 413);
+        }
         $headers = [];
         foreach (['webhook-id', 'webhook-timestamp', 'webhook-signature'] as $name) {
             $headers[$name] = $request->headers->get($name);

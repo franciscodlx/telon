@@ -82,11 +82,40 @@ final class TelonServiceProvider extends ServiceProvider
      * (la imagen de producción) las rutas salen de caché y ese callback no corre. Ahí estaba
      * definido antes y en producción cada voto respondía 500 (lo encontró la prueba de carga).
      */
+    /**
+     * Límites al pedir un cobro (ADR 0019):
+     * - por IP (alto: en un foro muchos celulares comparten red);
+     * - encargos por IP (cada uno es una llamada a Muse);
+     * - notificaciones al MISMO celular: nadie puede inundar de cobros el teléfono de otra persona.
+     *   La llave es un HMAC del número: no queda el número en la caché.
+     *
+     * @return list<Limit>
+     */
+    public static function voteLimits(Request $request): array
+    {
+        $ip = (string) $request->ip();
+        $limits = [Limit::perMinute(max(1, (int) config('telon.vote_rate_per_minute')))->by("votes:{$ip}")];
+        if (trim((string) $request->input('wish')) !== '') {
+            $limits[] = Limit::perMinute(max(1, (int) config('telon.wishes.rate_per_minute')))->by("wishes:{$ip}");
+        }
+        $digits = substr((string) preg_replace('/\D+/', '', (string) $request->input('phone')), -10);
+        if ($request->input('channel') === 'push' && strlen($digits) === 10) {
+            $key = hash_hmac('sha256', $digits, (string) config('app.key'));
+            $limits[] = Limit::perMinutes(10, max(1, (int) config('telon.push_per_phone_per_10_minutes')))
+                ->by("phone:{$key}")
+                ->response(fn () => response()->json(
+                    ['error' => 'Ya enviamos varios cobros a ese celular. Espera unos minutos o paga con el QR.'],
+                    429,
+                ));
+        }
+
+        return $limits;
+    }
+
     public function boot(): void
     {
         // Un celular no puede emitir cobros sin fin; la pantalla grande reutiliza sus QR.
-        RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(max(1, (int) config('telon.vote_rate_per_minute')))
-            ->by((string) $request->ip()));
+        RateLimiter::for('votes', fn (Request $request): array => self::voteLimits($request));
     }
 
     public function register(): void
