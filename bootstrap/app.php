@@ -26,7 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Detrás de cloudflared + Caddy (el contenedor solo escucha en 127.0.0.1): la IP real del
+        // público viene en X-Forwarded-For. Sin esto el límite de votos vería a todos como una sola IP.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -38,5 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (NotFound $e) => response()->json(['error' => $e->getMessage()], 404));
         $exceptions->render(fn (InvalidSignature $e) => response()->json(['error' => 'Firma inválida'], 401));
         $exceptions->render(fn (MalformedNotification $e) => response()->json(['error' => $e->getMessage()], 400));
-        $exceptions->render(fn (PaymentProviderError $e) => response()->json(['error' => 'El banco no respondió, intenta de nuevo'], 502));
+        // 424 y no 502/504: detrás de Cloudflare esos códigos se reemplazan por su página y se pierde el mensaje.
+        $exceptions->render(fn (PaymentProviderError $e) => response()->json(['error' => 'El banco no respondió, intenta de nuevo'], 424));
     })->create();

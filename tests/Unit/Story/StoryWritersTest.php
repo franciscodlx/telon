@@ -7,13 +7,22 @@ use App\Application\Ports\StoryWriter;
 use App\Application\Ports\WrittenChapter;
 use App\Infrastructure\Story\ClaudeStoryWriter;
 use App\Infrastructure\Story\FallbackStoryWriter;
+use App\Infrastructure\Story\MuseStoryWriter;
 use App\Infrastructure\Story\ScriptedStoryWriter;
+use App\Infrastructure\Story\StoryPrompt;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Psr\Log\NullLogger;
+use Tests\TestCase;
+
+// Muse usa el cliente HTTP de Laravel (Http::fake): estas pruebas necesitan la app.
+pest()->extend(TestCase::class);
 
 function brief(int $number = 2, int $total = 3): StoryBrief
 {
@@ -112,4 +121,72 @@ it('si el principal funciona no usa el respaldo', function () {
     $chapter = (new FallbackStoryWriter(new ScriptedStoryWriter, claudeWith([]), new NullLogger))->write(brief());
 
     expect($chapter->fallbackReason)->toBeNull();
+});
+
+/*
+| Muse (Meta Model API, compatible con OpenAI): mismo prompt y esquema que Claude.
+*/
+
+function museWriter(string $key = 'mk-test'): MuseStoryWriter
+{
+    return new MuseStoryWriter(app(HttpFactory::class), $key, 'https://api.meta.ai/v1', 'muse-spark-1.3', 'low', 5);
+}
+
+function museReply(array|string|null $chapter, string $finish = 'stop', ?string $refusal = null): array
+{
+    return ['id' => 'chatcmpl-1', 'model' => 'muse-spark-1.3', 'choices' => [[
+        'index' => 0,
+        'finish_reason' => $finish,
+        'message' => ['role' => 'assistant', 'content' => is_array($chapter) ? json_encode($chapter) : $chapter, 'refusal' => $refusal],
+    ]]];
+}
+
+it('Muse escribe con json_schema estricto, esfuerzo bajo y la clave como Bearer', function () {
+    Http::fake(['api.meta.ai/*' => Http::response(museReply(['title' => 'El muelle', 'text' => 'Llegó al muelle.', 'options' => ['Subir al barco', 'Gritar', 'Volver']]))]);
+
+    $chapter = museWriter()->write(brief());
+
+    expect($chapter->options)->toBe(['Subir al barco', 'Gritar', 'Volver']);
+    Http::assertSent(function (Request $r) {
+        $body = $r->data();
+
+        return $r->url() === 'https://api.meta.ai/v1/chat/completions'
+            && $r->hasHeader('Authorization', 'Bearer mk-test')
+            && $body['model'] === 'muse-spark-1.3'
+            && $body['reasoning_effort'] === 'low'
+            && $body['response_format']['type'] === 'json_schema'
+            && $body['response_format']['json_schema']['strict'] === true
+            && $body['messages'][0] === ['role' => 'developer', 'content' => StoryPrompt::SYSTEM]
+            && str_contains($body['messages'][1]['content'], 'El público eligió: «Ir al muelle»');
+    });
+});
+
+it('Muse reintenta un 429 y luego responde', function () {
+    Http::fake(['api.meta.ai/*' => Http::sequence()
+        ->push(['error' => ['code' => 'rate_limited']], 429)
+        ->push(museReply(['title' => 'T', 'text' => 'x', 'options' => ['a1', 'b1', 'c1']]))]);
+
+    expect(museWriter()->write(brief())->title)->toBe('T');
+    Http::assertSentCount(2);
+});
+
+it('Muse falla de forma controlada (y el respaldo toma la palabra)', function (mixed $response, string $message) {
+    Http::fake(['api.meta.ai/*' => $response]);
+
+    expect(fn () => museWriter()->write(brief()))->toThrow(StoryWritingFailed::class, $message);
+    $chapter = (new FallbackStoryWriter(museWriter(), new ScriptedStoryWriter, new NullLogger))->write(brief());
+    expect($chapter->fallbackReason)->toBe('primary_failed');
+})->with([
+    'rechazo' => [fn () => Http::response(museReply(null, 'stop', 'no puedo')), 'declinó'],
+    'cortado' => [fn () => Http::response(museReply('{"title":', 'length')), 'longitud'],
+    'JSON inválido' => [fn () => Http::response(museReply('hola')), 'formato'],
+    'sin opciones' => [fn () => Http::response(museReply(['title' => 'T', 'text' => 'x', 'options' => []])), 'menos de dos'],
+    'clave inválida' => [fn () => Http::response(['error' => ['code' => 'invalid_api_key']], 401), 'respondió 401'],
+    'caído' => [fn () => Http::response('', 503), 'respondió 503'],
+]);
+
+it('sin MODEL_API_KEY no llama a la red', function () {
+    Http::fake();
+    expect(fn () => museWriter('')->write(brief()))->toThrow(StoryWritingFailed::class, 'MODEL_API_KEY');
+    Http::assertNothingSent();
 });

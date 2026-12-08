@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ChapterView, type OptionKey, type ShowView, type StoryEvent, type VoteTicket } from '../api';
-import { boot } from '../boot';
+import { boot, writerName } from '../boot';
 import { Layout } from '../components/Layout';
 import { MuralLegend, MuralView, useMural } from '../components/MuralView';
 import { OptionMark } from '../components/OptionMark';
@@ -268,7 +268,8 @@ function WritingStage({ show }: { show: ShowView }) {
   const last = show.chapters.at(-1);
   const decision = last ? decisionSentence(last) : null;
   const next = (last?.number ?? 0) + 1;
-  const writer = boot.writer === 'claude' ? 'Claude está escribiendo' : 'Escribiendo';
+  const name = writerName();
+  const writer = name ? `${name} está escribiendo` : 'Escribiendo';
   return (
     <section className="writing" aria-labelledby="writing-title">
       {decision && <p className="decision">{decision}</p>}

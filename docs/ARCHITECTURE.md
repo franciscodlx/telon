@@ -7,7 +7,7 @@ pruebas de arquitectura de Pest** (`tests/Unit/ArchTest.php`):
 app/Domain          PHP puro: Show, Chapter, Money, StoryOption, PaymentRequest, eventos. Sin Laravel.
 app/Application     Casos de uso + puertos (interfaces). Solo depende del dominio.
 app/Infrastructure  Adaptadores: Pey (HTTP, simulador, Standard Webhooks), persistencia (query builder),
-                    narradores (Claude, guion, respaldo), cola, eventos/transmisión, reloj, ids.
+                    narradores (Muse, Claude, guion, respaldo; prompt común en StoryPrompt), cola, eventos/transmisión, reloj, ids.
 app/Http            Controladores delgados, Form Requests, middleware de operador.
 app/Console         Comando telon:demo.
 resources/js        Web React (ADR 0008): pages/ (Home, Operator, Stage, Vote), components/, lib/live.ts

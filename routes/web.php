@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PageController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,6 +16,7 @@ Route::get('/v/{showId}', [PageController::class, 'vote'])->where('showId', '[0-
 
 Route::get('/healthz', fn () => response()->json([
     'ok' => true,
+    'db' => rescue(fn () => DB::select('select 1') !== [], false, report: false),
     'pey' => config('telon.pey.mode'),
     'writer' => config('telon.story.writer'),
     'realtime' => config('broadcasting.default'),

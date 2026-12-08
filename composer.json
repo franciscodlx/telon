@@ -92,6 +92,9 @@
         ],
         "eval:claude": [
             "@php artisan telon:eval-narrator --writer=claude"
+        ],
+        "eval:muse": [
+            "@php artisan telon:eval-narrator --writer=muse"
         ]
     },
     "extra": {

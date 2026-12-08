@@ -1,4 +1,4 @@
-import { boot } from '../boot';
+import { boot, writerName } from '../boot';
 import { Layout } from '../components/Layout';
 
 /** Portada: qué es Telón y cómo se juega, en tres pasos. */
@@ -9,7 +9,7 @@ export function Home() {
         <h1 id="home-title">La historia que paga el público</h1>
         <p className="lead">
           Una función en vivo donde cada pago CoDi es un voto. La sala decide cómo sigue la historia y{' '}
-          {boot.writer === 'claude' ? 'Claude escribe' : 'se escribe'} el siguiente capítulo en segundos.
+          {writerName() ? `${writerName()} escribe` : 'se escribe'} el siguiente capítulo en segundos.
         </p>
         <ol className="steps">
           <li>

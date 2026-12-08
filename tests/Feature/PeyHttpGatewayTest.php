@@ -2,6 +2,7 @@
 
 use App\Application\Errors\PaymentProviderError;
 use App\Application\Ports\CodiCharge;
+use App\Application\Ports\PaymentGateway;
 use App\Domain\Money;
 use App\Infrastructure\Pey\PeyHttpGateway;
 use Illuminate\Http\Client\Factory;
@@ -92,4 +93,12 @@ it('nunca reintenta la creación de un cobro (no es idempotente en Pey)', functi
         ->push(['id' => 'qr-duplicado', 'qrString' => 'x'])]);
 
     expect(fn () => gateway()->createQr(charge()))->toThrow(PaymentProviderError::class, 'Pey no respondió');
+});
+
+it('si Pey no responde, el voto devuelve 424 con mensaje (Cloudflare reemplaza 502/504)', function () {
+    $this->mock(PaymentGateway::class)
+        ->shouldReceive('createQr')->andThrow(new PaymentProviderError('timeout'));
+    $show = createShow();
+
+    vote(currentChapter($show['id'])['id'], 'a')->assertStatus(424)->assertJson(['error' => 'El banco no respondió, intenta de nuevo']);
 });

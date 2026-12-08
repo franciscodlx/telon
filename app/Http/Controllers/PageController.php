@@ -44,7 +44,7 @@ final class PageController
             'page' => $page,
             'showId' => $showId,
             'simulator' => ! TelonServiceProvider::isLive(),
-            'writer' => config('telon.story.writer') === 'claude' ? 'claude' : 'scripted',
+            'writer' => in_array(config('telon.story.writer'), ['muse', 'claude'], true) ? config('telon.story.writer') : 'scripted',
             'realtime' => self::realtime(),
         ]]);
     }

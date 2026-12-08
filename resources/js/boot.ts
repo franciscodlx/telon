@@ -10,7 +10,7 @@ export interface Boot {
   page: 'home' | 'operator' | 'stage' | 'vote' | 'mural';
   showId: string | null;
   simulator: boolean;
-  writer: 'claude' | 'scripted';
+  writer: 'muse' | 'claude' | 'scripted';
   realtime: Realtime | null;
 }
 
@@ -27,3 +27,7 @@ function read(): Boot {
 }
 
 export const boot: Boot = read();
+
+/** Nombre del narrador para la pantalla («Muse está escribiendo…»); el guion no se nombra. */
+export const writerName = (): string | null =>
+  boot.writer === 'muse' ? 'Muse' : boot.writer === 'claude' ? 'Claude' : null;

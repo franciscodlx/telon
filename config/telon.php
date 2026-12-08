@@ -27,14 +27,24 @@ return [
     ],
 
     'story' => [
-        // scripted: sin red, determinista · claude: Claude escribe (con respaldo guionado si falla).
+        // muse: Meta Muse escribe (recomendado) · claude: alternativa · scripted: sin red, determinista.
+        // Con muse o claude, si el modelo falla escribe el guion de respaldo: la función no se detiene.
         'writer' => env('STORY_WRITER', 'scripted'),
+        'timeout_seconds' => (float) env('STORY_TIMEOUT_SECONDS', 25),
+
+        'muse' => [
+            'api_key' => env('MODEL_API_KEY'),
+            'base_url' => env('MUSE_BASE_URL', 'https://api.meta.ai/v1'),
+            'model' => env('MUSE_CHAT_MODEL', 'muse-spark-1.3'),
+            // Esfuerzo bajo: en vivo importa la latencia; la calidad se mide con los evals.
+            'reasoning_effort' => env('MUSE_REASONING_EFFORT', 'low'),
+        ],
+
+        // Alternativa: Claude (SDK oficial).
         'model' => env('STORY_MODEL', 'claude-opus-5-5'),
         // Solo se usa para saber si está configurada (el SDK la lee del entorno).
         'api_key' => env('ANTHROPIC_API_KEY'),
-        // Esfuerzo bajo: en vivo importa la latencia; la calidad se mide con ensayos.
         'effort' => env('STORY_EFFORT', 'low'),
-        'timeout_seconds' => (float) env('STORY_TIMEOUT_SECONDS', 25),
     ],
 
     // Límite de cobros que un mismo IP puede pedir por minuto (en un foro muchos celulares comparten red).

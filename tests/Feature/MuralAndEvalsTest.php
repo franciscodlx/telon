@@ -56,4 +56,6 @@ it('el gate falla bajo el umbral y rechaza escritores desconocidos', function ()
     $this->artisan('telon:eval-narrator', ['--writer' => 'gpt'])->assertExitCode(2);
     $this->artisan('telon:eval-narrator', ['--writer' => 'claude'])
         ->expectsOutputToContain('Falta ANTHROPIC_API_KEY')->assertFailed();
+    $this->artisan('telon:eval-narrator', ['--writer' => 'muse'])
+        ->expectsOutputToContain('Falta MODEL_API_KEY')->assertFailed();
 });

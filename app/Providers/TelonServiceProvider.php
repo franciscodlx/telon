@@ -38,6 +38,7 @@ use App\Infrastructure\Pey\WebhookDelivery;
 use App\Infrastructure\Queue\LaravelChapterWritingQueue;
 use App\Infrastructure\Story\ClaudeStoryWriter;
 use App\Infrastructure\Story\FallbackStoryWriter;
+use App\Infrastructure\Story\MuseStoryWriter;
 use App\Infrastructure\Story\ScriptedStoryWriter;
 use App\Infrastructure\System\SystemClock;
 use App\Infrastructure\System\UlidGenerator;
@@ -50,7 +51,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Raíz de composición: aquí, y solo aquí, se decide qué adaptador implementa cada puerto.
- * El dominio y la aplicación no saben si corren con Pey real, simulador, Claude o guion.
+ * El dominio y la aplicación no saben si corren con Pey real, simulador, Muse, Claude o guion.
  */
 final class TelonServiceProvider extends ServiceProvider
 {
@@ -95,13 +96,19 @@ final class TelonServiceProvider extends ServiceProvider
             (string) config('telon.story.model'),
             (string) config('telon.story.effort'),
         ));
-        $this->app->bind(StoryWriter::class, fn (Application $app) => config('telon.story.writer') === 'claude'
-            ? new FallbackStoryWriter(
-                $app->make(ClaudeStoryWriter::class),
-                new ScriptedStoryWriter,
-                Log::channel(),
-            )
-            : new ScriptedStoryWriter);
+        $this->app->bind(MuseStoryWriter::class, fn (Application $app) => new MuseStoryWriter(
+            $app->make(Http::class),
+            (string) config('telon.story.muse.api_key'),
+            (string) config('telon.story.muse.base_url'),
+            (string) config('telon.story.muse.model'),
+            (string) config('telon.story.muse.reasoning_effort'),
+            (float) config('telon.story.timeout_seconds'),
+        ));
+        $this->app->bind(StoryWriter::class, fn (Application $app) => match (config('telon.story.writer')) {
+            'muse' => new FallbackStoryWriter($app->make(MuseStoryWriter::class), new ScriptedStoryWriter, Log::channel()),
+            'claude' => new FallbackStoryWriter($app->make(ClaudeStoryWriter::class), new ScriptedStoryWriter, Log::channel()),
+            default => new ScriptedStoryWriter,
+        });
         $this->app->singleton(AnthropicClient::class, fn () => new AnthropicClient(requestOptions: [
             'transporter' => new GuzzleClient(['timeout' => (float) config('telon.story.timeout_seconds'), 'connect_timeout' => 5]),
             'maxRetries' => 1,

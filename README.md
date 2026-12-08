@@ -5,7 +5,7 @@
 
 Una función en vivo donde **cada pago CoDi es un voto**. La pantalla grande muestra el capítulo y un QR por
 cada salida posible; el público paga desde su app bancaria, el servidor **confirma el cargo con Pey**, lo cuenta
-**una sola vez**, y cuando la votación cierra (por meta, por tiempo o a mano) **Claude escribe el siguiente
+**una sola vez**, y cuando la votación cierra (por meta, por tiempo o a mano) **Muse (Meta) escribe el siguiente
 capítulo** siguiendo lo que el público eligió. Si la IA falla, un narrador de respaldo toma la palabra: la
 función nunca se queda en silencio.
 
@@ -14,7 +14,7 @@ función nunca se queda en silencio.
                                                      ▲                         │ verifica firma
                                                      └── GET /transaction ◀────┤ confirma en Pey
                                                                                │ libro por transactionId
-                     Claude (cola) ◀── votación cerrada ◀── meta / tiempo ◀────┘ suma el voto
+                       Muse (cola) ◀── votación cerrada ◀── meta / tiempo ◀────┘ suma el voto
 ```
 
 ## Cómo empezar (≤ 2 min, sin dinero real)
@@ -61,21 +61,22 @@ En el archivo **`.env` de la raíz de este repo** (ignorado por git; nunca en el
 | `PEY_API_KEY` | Portal de Pey → API keys. **Usa una key propia para Telón**: Pey permite un webhook por key, y Arranca/Prende ya tienen la suya. |
 | `PEY_WEBHOOK_SECRET` | El `whsec_…` que Pey muestra **una sola vez** al registrar el webhook `https://telon.franciscodlx.dev/webhooks/pey`. |
 | `PEY_MODE` | `simulator` (por defecto) o `live`. **`live` cobra dinero real**: Pey no tiene sandbox. |
-| `ANTHROPIC_API_KEY` | Solo si `STORY_WRITER=claude`. |
+| `MODEL_API_KEY` | Meta Model API, para el narrador Muse (`STORY_WRITER=muse`, recomendado). La misma de tus proyectos `muse/`. Sin ella escribe el guion de respaldo. |
+| `ANTHROPIC_API_KEY` | Solo si `STORY_WRITER=claude` (alternativa). |
 
-En el homelab el `.env` vive en el servidor con permisos `600` (iteración 4).
+En el homelab el `.env` vive en `~/telon/.env` del servidor con permisos `600`; `deploy/deploy.sh --sync-env` copia el tuyo. Guía: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
 ## Calidad
 
 ```bash
 composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectura)
 npm run check       # lo anterior + TypeScript estricto + Vitest
-composer eval       # evals del narrador (guionado, gratis) · composer eval:claude = Claude real (cuesta)
+composer eval       # evals del narrador (guionado, gratis) · eval:muse / eval:claude = modelo real (cuesta)
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **140 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
-  Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
+- **155 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+  Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
 - **25 pruebas** Vitest (formato, narración, eventos, mural, reglas de música) y **32 E2E** Playwright (escritorio +
   celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por
@@ -109,9 +110,11 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
    bitácora como respaldo. Playwright + axe. ADR 0007–0008.
 3. ✅ **Capas del reto** — 12 *Mural colectivo* (cada pago pinta una figura; el mural crece por capítulo) y 13 *Música que responde
    al dinero* (Web Audio: tempo e instrumentos según la opción líder y lo recaudado). Evals del narrador. ADR 0009–0011.
-4. **Infra y ensayo** — Docker (FrankenPHP + cola + scheduler + Reverb), despliegue en nitro-lab con túnel de
-   Cloudflare (`telon.franciscodlx.dev`), CI en el hub `ci/`, smoke de solo lectura y ensayo con un cargo real de $1.
+4. ✅ **Muse e infraestructura** — narrador Meta Muse (Claude como alternativa, mismo prompt y evals), imagen
+   FrankenPHP con 4 roles (web, cola, scheduler, Reverb tras Caddy en un solo puerto), `telon:preflight`, despliegue en
+   nitro-lab (`deploy/deploy.sh`), smoke sin dinero (`deploy/smoke.sh`), CI en el hub `ci/`. ADR 0012–0013.
+   Pendiente: publicar la ruta del túnel y el ensayo con un cargo real de $1 ([`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)).
 
-Puertos reservados: 7270 (app), 7271 (Vite), 7272 (Reverb), 7279 (E2E).
+Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 
 Documentación: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · decisiones en [`docs/adr/`](docs/adr/).

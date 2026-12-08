@@ -9,18 +9,19 @@ use App\Application\Evals\NarratorScorer;
 use App\Application\Ports\StoryBrief;
 use App\Application\Ports\StoryWriter;
 use App\Infrastructure\Story\ClaudeStoryWriter;
+use App\Infrastructure\Story\MuseStoryWriter;
 use App\Infrastructure\Story\ScriptedStoryWriter;
 use Illuminate\Console\Command;
 
 /**
  * Evals del narrador: corre cada caso del dataset con el escritor PRINCIPAL (sin respaldo, para medir
  * sus fallas reales), califica con NarratorScorer y falla si el promedio queda bajo el umbral.
- * Con --writer=claude llama a la API de Anthropic (cuesta dinero): solo a mano.
+ * Con --writer=muse o claude llama a la API real (cuesta dinero): solo a mano.
  */
 final class EvalNarrator extends Command
 {
     protected $signature = 'telon:eval-narrator
-        {--writer=scripted : scripted (gratis, CI) o claude (API real)}
+        {--writer=scripted : scripted (gratis, CI), muse o claude (API real: cuesta)}
         {--dataset=evals/narrator.jsonl : casos JSONL}
         {--min-score=0.9 : promedio mínimo para pasar}
         {--report= : ruta del reporte JSON (por defecto storage/evals/narrador-<writer>-<fecha>.json)}';
@@ -32,16 +33,22 @@ final class EvalNarrator extends Command
         $writerName = (string) $this->option('writer');
         $writer = match ($writerName) {
             'scripted' => new ScriptedStoryWriter,
+            'muse' => $this->laravel->make(MuseStoryWriter::class),
             'claude' => $this->laravel->make(ClaudeStoryWriter::class),
             default => null,
         };
         if (! $writer instanceof StoryWriter) {
-            $this->error('--writer debe ser scripted o claude');
+            $this->error('--writer debe ser scripted, muse o claude');
 
             return self::INVALID;
         }
-        if ($writerName === 'claude' && (string) config('telon.story.api_key') === '') {
-            $this->error('Falta ANTHROPIC_API_KEY en .env para evaluar a Claude.');
+        $missingKey = match ($writerName) {
+            'muse' => config('telon.story.muse.api_key') ? null : 'MODEL_API_KEY',
+            'claude' => config('telon.story.api_key') ? null : 'ANTHROPIC_API_KEY',
+            default => null,
+        };
+        if ($missingKey !== null) {
+            $this->error("Falta {$missingKey} en .env para evaluar a {$writerName}.");
 
             return self::FAILURE;
         }
@@ -71,7 +78,11 @@ final class EvalNarrator extends Command
         sort($latencies);
         $summary = [
             'writer' => $writerName,
-            'model' => $writerName === 'claude' ? config('telon.story.model') : null,
+            'model' => match ($writerName) {
+                'muse' => config('telon.story.muse.model'),
+                'claude' => config('telon.story.model'),
+                default => null,
+            },
             'cases' => count($results),
             'mean' => $scores === [] ? 0.0 : round(array_sum($scores) / count($scores), 3),
             'p50_ms' => $latencies[(int) floor((count($latencies) - 1) * 0.5)] ?? 0,
