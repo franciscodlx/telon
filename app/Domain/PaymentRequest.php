@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain;
 
 /**
- * Un cobro CoDi emitido para votar por una opción.
+ * Un cobro emitido para votar por una opción.
  * Un QR lo pueden pagar muchas personas (queda abierto hasta expirar);
- * una notificación al celular se paga una sola vez.
+ * una notificación al celular o una liga de pago con tarjeta se pagan una sola vez.
  */
 final readonly class PaymentRequest
 {
@@ -26,11 +26,15 @@ final readonly class PaymentRequest
         public bool $paid,
         public \DateTimeImmutable $expiresAt,
         public \DateTimeImmutable $createdAt,
+        /** Id de la liga de pago en Pey (solo canal LINK). */
+        public ?string $paymentLinkId = null,
+        /** Página de pago de Pey a la que se manda el celular (solo canal LINK). */
+        public ?string $paymentUrl = null,
     ) {}
 
     public function isUsableAt(\DateTimeImmutable $now): bool
     {
-        return $now < $this->expiresAt && ! ($this->channel === PaymentChannel::CodiPush && $this->paid);
+        return $now < $this->expiresAt && ! ($this->channel->isPersonal() && $this->paid);
     }
 
     public function markPaid(): self
@@ -38,7 +42,7 @@ final readonly class PaymentRequest
         return new self(
             $this->id, $this->showId, $this->chapterId, $this->optionKey, $this->channel, $this->amount,
             $this->numRef, $this->codiQrId, $this->providerTransactionId, $this->qrString, $this->phoneMasked,
-            true, $this->expiresAt, $this->createdAt,
+            true, $this->expiresAt, $this->createdAt, $this->paymentLinkId, $this->paymentUrl,
         );
     }
 }

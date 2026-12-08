@@ -10,4 +10,12 @@ enum PaymentChannel: string
     case CodiQr = 'CODI_QR';
     /** Notificación de cobro al celular: un cobro por persona. */
     case CodiPush = 'CODI_PUSH';
+    /** Liga de pago de Pey (tarjeta): para quien no tiene CoDi. Una liga por persona. */
+    case PaymentLink = 'LINK';
+
+    /** Cobro de una sola persona: se paga una vez y queda marcado (a diferencia del QR compartido). */
+    public function isPersonal(): bool
+    {
+        return $this !== self::CodiQr;
+    }
 }

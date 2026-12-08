@@ -186,7 +186,8 @@ function VotingStage({ show, chapter }: { show: ShowView; chapter: ChapterView }
         <div className="phone-cta">
           <Qr value={voteUrl} label={`Código QR para votar desde el celular: ${voteUrl}`} size={96} />
           <p>
-            ¿Prefieres que el cobro te llegue al celular? Escanea aquí o abre{' '}
+            ¿Prefieres que el cobro te llegue al celular, o no tienes CoDi y quieres pagar con tarjeta? Escanea aquí o
+            abre{' '}
             <strong>{voteUrl.replace(/^https?:\/\//, '')}</strong>
           </p>
         </div>

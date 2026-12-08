@@ -19,6 +19,8 @@ final readonly class PeyNotificationReader implements NotificationReader
         'codi.pn.payment_received' => PaymentChannel::CodiPush,
     ];
 
+    private const string LINK_TYPE = 'payment_link.status_updated';
+
     public function __construct(private StandardWebhooks $signer, private Clock $clock) {}
 
     public function read(string $rawBody, array $headers): VerifiedNotification
@@ -34,6 +36,9 @@ final readonly class PeyNotificationReader implements NotificationReader
             throw new MalformedNotification('falta el campo type');
         }
         $type = $json['type'];
+        if ($type === self::LINK_TYPE) {
+            return $this->readPaymentLink($deliveryId, $json);
+        }
         $channel = self::PAYMENT_TYPES[$type] ?? null;
         if ($channel === null) {
             return VerifiedNotification::other($deliveryId, $type);
@@ -63,6 +68,47 @@ final readonly class PeyNotificationReader implements NotificationReader
             amount: Money::fromPesos($amount),
             paidAt: (new \DateTimeImmutable)->setTimestamp($datePaid),
             externalMetadata: self::stringify(is_array($metadata) ? $metadata : []),
+        );
+    }
+
+    /**
+     * Liga de pago: solo PAID es un pago (PROCESSING y PARTIAL se ignoran). Una liga de un solo pago
+     * trae una transacción; si trae varias, se toma la última y la confirmación con Pey decide
+     * (las demás las encuentra la conciliación).
+     *
+     * @param  array<mixed>  $json
+     */
+    private function readPaymentLink(string $deliveryId, array $json): VerifiedNotification
+    {
+        if (($json['status'] ?? null) !== 'PAID') {
+            return VerifiedNotification::other($deliveryId, self::LINK_TYPE);
+        }
+        $transactions = is_array($json['transactions'] ?? null) ? array_values($json['transactions']) : [];
+        $tx = $transactions === [] ? null : $transactions[count($transactions) - 1];
+        $transactionId = is_array($tx) ? ($tx['transactionId'] ?? null) : null;
+        if (! is_array($tx) || ! is_string($transactionId) || $transactionId === '') {
+            throw new MalformedNotification('la liga pagada no trae transactionId');
+        }
+        $amount = $tx['amountBreakdown']['base'] ?? $tx['amount'] ?? null;
+        if (! is_int($amount) && ! is_float($amount) || $amount <= 0) {
+            throw new MalformedNotification('amount debe ser un número positivo');
+        }
+        $metadata = self::stringify(is_array($tx['metadata'] ?? null) ? $tx['metadata'] : []);
+        $reference = $json['clientReferenceId'] ?? null;
+        if (is_string($reference) && $reference !== '') {
+            // clientReferenceId es nuestro id del voto: manda sobre lo que diga la metadata.
+            $metadata['paymentRequestId'] = $reference;
+        }
+
+        return VerifiedNotification::payment(
+            deliveryId: $deliveryId,
+            eventType: self::LINK_TYPE,
+            channel: PaymentChannel::PaymentLink,
+            transactionId: $transactionId,
+            codiQrId: null,
+            amount: Money::fromPesos($amount),
+            paidAt: $this->clock->now(),
+            externalMetadata: $metadata,
         );
     }
 

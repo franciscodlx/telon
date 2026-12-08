@@ -21,10 +21,10 @@ final class SimulatorController
         abort_if(TelonServiceProvider::isLive(), 404);
         $ref = $request->string('ref')->toString();
         if ($ref === '') {
-            // Desde la web: el id del voto basta (QR → codiQrId, notificación → transacción).
+            // Desde la web: el id del voto basta (QR → codiQrId, notificación → transacción, liga → su id).
             $voteId = $request->string('paymentRequestId')->toString();
             $vote = $requests->find($voteId) ?? throw NotFound::of('el voto', $voteId);
-            $ref = (string) ($vote->codiQrId ?? $vote->providerTransactionId);
+            $ref = (string) ($vote->codiQrId ?? $vote->providerTransactionId ?? $vote->paymentLinkId);
         }
         SimulatePaymentJob::dispatch(
             $ref,

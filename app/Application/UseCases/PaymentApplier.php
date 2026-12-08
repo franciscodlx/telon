@@ -9,7 +9,6 @@ use App\Application\Ports\Clock;
 use App\Application\Ports\LedgerEntry;
 use App\Application\Ports\PaymentLedger;
 use App\Application\Ports\PaymentRequestRepository;
-use App\Domain\PaymentChannel;
 use App\Domain\PaymentRequest;
 
 /**
@@ -50,7 +49,7 @@ final readonly class PaymentApplier
 
         $events = $chapter->recordVote($request->optionKey, $payment->amount, $this->clock->now());
         $this->chapters->save($chapter);
-        if ($request->channel === PaymentChannel::CodiPush && ! $request->paid) {
+        if ($request->channel->isPersonal() && ! $request->paid) {
             $this->requests->save($request->markPaid());
         }
 

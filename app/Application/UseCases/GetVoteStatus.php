@@ -6,7 +6,6 @@ namespace App\Application\UseCases;
 
 use App\Application\Errors\NotFound;
 use App\Application\Ports\PaymentRequestRepository;
-use App\Domain\PaymentChannel;
 
 /**
  * Lo que el celular necesita para decir «tu voto contó». Una notificación se paga una vez y
@@ -26,7 +25,8 @@ final readonly class GetVoteStatus
             'channel' => $request->channel->value,
             'chapterId' => $request->chapterId,
             'optionKey' => $request->optionKey,
-            'paid' => $request->channel === PaymentChannel::CodiPush && $request->paid,
+            'paid' => $request->channel->isPersonal() && $request->paid,
+            'amountLabel' => $request->amount->format(),
             'expired' => $now >= $request->expiresAt,
             'expiresAt' => $request->expiresAt->format(DATE_ATOM),
         ];

@@ -10,6 +10,7 @@ use App\Application\Ports\Clock;
 use App\Application\Ports\CodiCharge;
 use App\Application\Ports\IdGenerator;
 use App\Application\Ports\PaymentGateway;
+use App\Application\Ports\PaymentLinkCharge;
 use App\Application\Ports\PaymentRequestRepository;
 use App\Application\Ports\ShowRepository;
 use App\Domain\DomainError;
@@ -36,6 +37,8 @@ final readonly class RequestVote
         private IdGenerator $ids,
         private Clock $clock,
         private int $chargeTtlSeconds,
+        /** URL pública de la app: la liga de pago regresa a la página de voto. */
+        private string $publicUrl = 'http://localhost',
     ) {}
 
     public function execute(string $chapterId, string $optionKey, PaymentChannel $channel, ?string $phone = null): VoteTicket
@@ -68,7 +71,23 @@ final readonly class RequestVote
             metadata: ['paymentRequestId' => $id, 'chapterId' => $chapter->id, 'optionKey' => $option->key],
         );
 
-        if ($parsedPhone === null) {
+        $paymentLinkId = null;
+        $paymentUrl = null;
+        if ($channel === PaymentChannel::PaymentLink) {
+            $voteUrl = rtrim($this->publicUrl, '/').'/v/'.rawurlencode($show->id);
+            $link = $this->gateway->createPaymentLink(new PaymentLinkCharge(
+                amount: $show->votePrice,
+                clientReferenceId: $id,
+                successUrl: $voteUrl.'?voto='.rawurlencode($id),
+                backUrl: $voteUrl,
+                metadata: $charge->metadata,
+            ));
+            $codiQrId = null;
+            $qrString = null;
+            $transactionId = null;
+            $paymentLinkId = $link['paymentLinkId'];
+            $paymentUrl = $link['url'];
+        } elseif ($parsedPhone === null) {
             $qr = $this->gateway->createQr($charge);
             $codiQrId = $qr['codiQrId'];
             $qrString = $qr['qrString'];
@@ -83,7 +102,7 @@ final readonly class RequestVote
         $request = new PaymentRequest(
             $id, $show->id, $chapter->id, $option->key, $channel, $show->votePrice, $numRef,
             $codiQrId, $transactionId, $qrString, $parsedPhone?->masked(), false,
-            $now->modify("+{$this->chargeTtlSeconds} seconds"), $now,
+            $now->modify("+{$this->chargeTtlSeconds} seconds"), $now, $paymentLinkId, $paymentUrl,
         );
         $this->requests->save($request);
 

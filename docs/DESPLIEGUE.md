@@ -52,6 +52,9 @@ https://telon.franciscodlx.dev/webhooks/pey
 **Crear Secreto de Webhook** → copia el `whsec_…` (Pey lo muestra una sola vez) a tu `.env` como
 `PEY_WEBHOOK_SECRET`. Pey permite un webhook por API key: no reutilices la key de Arranca o Prende.
 
+El mismo webhook recibe los pagos CoDi (`codi.qr.payment_received`, `codi.pn.payment_received`) y los de tarjeta
+(`payment_link.status_updated`, ADR 0016). Si el portal permite elegir eventos, deja los tres activos.
+
 ## 5. Pasar a dinero real
 
 En tu `.env` local: `PEY_MODE=live`, `PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `ADMIN_TOKEN` (≥ 16 caracteres) y
@@ -75,6 +78,10 @@ QR aparecen solos). Para ensayar el pitch mientras tanto, corre una copia local 
    muestra «Voto contado». En portal.pey.mx → Webhook Logs: `200 {"outcome":"applied"}`; los reintentos de Pey, `duplicate`.
 5. Si el banco cobró pero no llegó el aviso: **Conciliar con Pey** (también corre solo cada 30 s).
 6. Cierra la votación: Muse escribe el final.
+
+**Con tarjeta (no depende de CoDi):** desde el celular elige «Con tarjeta», paga $1 en la página de Pey y al
+regresar el celular dice «¡Tu voto contó!». En Webhook Logs, `payment_link.status_updated` → `200 {"outcome":"applied"}`.
+Es la forma de ensayar con dinero real **mientras Pey activa CoDi**.
 
 | Síntoma en Webhook Logs | Causa probable |
 | --- | --- |

@@ -31,6 +31,8 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
             'paid' => $request->paid,
             'expires_at' => Time::toDb($request->expiresAt),
             'created_at' => Time::toDb($request->createdAt),
+            'payment_link_id' => $request->paymentLinkId,
+            'payment_url' => $request->paymentUrl,
         ]], ['id'], ['paid']);
     }
 
@@ -97,6 +99,8 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
             paid: (bool) $row->paid,
             expiresAt: Time::required($row->expires_at),
             createdAt: Time::required($row->created_at),
+            paymentLinkId: $row->payment_link_id === null ? null : (string) $row->payment_link_id,
+            paymentUrl: $row->payment_url === null ? null : (string) $row->payment_url,
         );
     }
 }

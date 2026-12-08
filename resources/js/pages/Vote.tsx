@@ -15,10 +15,14 @@ import { useShowLive } from '../lib/live';
 import { optionIdentity } from '../lib/options';
 import { useNarrator } from '../lib/speech';
 import { useNow } from '../lib/use-now';
+import { ticketFromStatus } from '../lib/vote-ticket';
 
 type TextSize = 'normal' | 'grande' | 'enorme';
 const SIZES: TextSize[] = ['normal', 'grande', 'enorme'];
 const SIZE_KEY = 'telon.textSize';
+/** Al volver de la página de pago con tarjeta, Pey regresa a /v/{id}?voto={paymentRequestId}. */
+const RETURN_PARAM = 'voto';
+
 
 /**
  * Votar desde el celular: leer (o escuchar) el capítulo, elegir opción y pagar con CoDi
@@ -42,9 +46,27 @@ export function Vote({ showId }: { showId: string }) {
     localStorage.setItem(SIZE_KEY, size);
   }, [size]);
 
-  // Estado de una notificación pendiente: pregunta al recibir un voto y cada 3 s por si acaso.
+  // De regreso de la página de pago con tarjeta: recupera el voto para decir si ya contó.
+  const returning = useRef(new URLSearchParams(window.location.search).get(RETURN_PARAM));
   useEffect(() => {
-    if (!ticket || ticket.channel !== 'CODI_PUSH') return;
+    const voteId = returning.current;
+    if (!voteId || !show) return;
+    returning.current = null;
+    void api
+      .voteStatus(voteId)
+      .then((s) => {
+        const restored = ticketFromStatus(show, s);
+        if (restored) {
+          setTicket(restored);
+          setStatus(s);
+        }
+      })
+      .catch(() => undefined);
+  }, [show]);
+
+  // Estado de un cobro personal pendiente (celular o tarjeta): pregunta al recibir un voto y cada 3 s.
+  useEffect(() => {
+    if (!ticket || ticket.channel === 'CODI_QR') return;
     let alive = true;
     const check = async () => {
       try {
@@ -66,6 +88,11 @@ export function Vote({ showId }: { showId: string }) {
   const reset = () => {
     setTicket(null);
     setStatus(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(RETURN_PARAM)) {
+      url.searchParams.delete(RETURN_PARAM);
+      history.replaceState(null, '', url);
+    }
   };
 
   if (!show) {
@@ -221,6 +248,10 @@ function VoteForm({
           <input type="radio" name="channel" value="qr" checked={channel === 'qr'} onChange={() => setChannel('qr')} />
           Ver un código QR
         </label>
+        <label>
+          <input type="radio" name="channel" value="link" checked={channel === 'link'} onChange={() => setChannel('link')} />
+          Con tarjeta (si tu banco no tiene CoDi)
+        </label>
       </fieldset>
 
       {channel === 'push' && (
@@ -277,6 +308,7 @@ function TicketView({
   const [simulating, setSimulating] = useState(false);
   const id = optionIdentity[ticket.option.key];
   const isPush = ticket.channel === 'CODI_PUSH';
+  const isLink = ticket.channel === 'LINK';
   const paid = status?.paid === true;
   const sameChapter = chapter.id === ticket.chapterId;
   const closed = !sameChapter || chapter.status !== 'voting';
@@ -288,7 +320,9 @@ function TicketView({
       ? 'La votación ya cerró'
       : isPush
         ? 'Revisa la app de tu banco'
-        : `Escanea para votar por ${id.letter}`;
+        : isLink
+          ? `Paga con tarjeta para votar por ${id.letter}`
+          : `Escanea para votar por ${id.letter}`;
 
   useEffect(() => {
     heading.current?.focus();
@@ -328,6 +362,29 @@ function TicketView({
             'Ya hay un capítulo nuevo.'}{' '}
           Si aún no pagaste, ya no hace falta.
         </p>
+      ) : isLink ? (
+        <>
+          {ticket.paymentUrl && !boot.simulator ? (
+            <>
+              <p className="lead">
+                Te llevamos a la página de pago segura de Pey por <strong>{ticket.amountLabel}</strong>. Al terminar
+                regresas aquí y te decimos si tu voto contó.
+              </p>
+              <p>
+                <a className="button primary big" href={ticket.paymentUrl}>
+                  Pagar {ticket.amountLabel} con tarjeta
+                </a>
+              </p>
+            </>
+          ) : (
+            <p className="lead">
+              Tu voto con tarjeta por <strong>{ticket.amountLabel}</strong> está pendiente.
+            </p>
+          )}
+          <p className="muted" role="status">
+            Esperando la confirmación del pago…
+          </p>
+        </>
       ) : isPush ? (
         <>
           <p className="lead">
@@ -360,7 +417,7 @@ function TicketView({
       <div className="actions">
         {boot.simulator && !paid && !closed && (
           <button type="button" className="ghost" onClick={() => void simulate()} disabled={simulating}>
-            Simular pago del banco (demo)
+            {isLink ? 'Simular pago con tarjeta (demo)' : 'Simular pago del banco (demo)'}
           </button>
         )}
         <button type="button" className={paid || closed ? 'primary' : 'ghost'} onClick={onDone}>

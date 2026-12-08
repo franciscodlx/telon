@@ -8,6 +8,7 @@ use App\Application\Errors\PaymentProviderError;
 use App\Application\Ports\CodiCharge;
 use App\Application\Ports\ConfirmedTransaction;
 use App\Application\Ports\PaymentGateway;
+use App\Application\Ports\PaymentLinkCharge;
 use App\Domain\Money;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
@@ -81,13 +82,53 @@ final readonly class PeyHttpGateway implements PaymentGateway
         ));
     }
 
+    public function createPaymentLink(PaymentLinkCharge $charge): array
+    {
+        $body = $this->post('/payment-link/create', [
+            'amount' => $charge->amount->toPesos(),
+            'successUrl' => $charge->successUrl,
+            'backUrl' => $charge->backUrl,
+            'clientReferenceId' => $charge->clientReferenceId,
+            'metadata' => $charge->metadata,
+        ]);
+        if (! is_string($body['id'] ?? null) || ! is_string($body['url'] ?? null)) {
+            throw new PaymentProviderError('Respuesta inesperada de Pey al crear la liga de pago');
+        }
+
+        return ['paymentLinkId' => $body['id'], 'url' => $body['url']];
+    }
+
+    /**
+     * La liga trae sus transacciones, pero el estado que vale es el de GET /transaction/:id
+     * (lo mismo que hacemos con el webhook): cada una se confirma por separado.
+     */
+    public function listPaymentLinkTransactions(string $paymentLinkId): array
+    {
+        $body = $this->get('/payment-link/'.rawurlencode($paymentLinkId));
+        $items = $body['transactions'] ?? [];
+        if (! is_array($items)) {
+            throw new PaymentProviderError('Respuesta inesperada de Pey al leer la liga de pago');
+        }
+        $confirmed = [];
+        foreach ($items as $item) {
+            $id = is_array($item) ? ($item['transactionId'] ?? $item['id'] ?? null) : null;
+            $tx = is_string($id) && $id !== '' ? $this->getTransaction($id) : null;
+            if ($tx !== null) {
+                $confirmed[] = $tx;
+            }
+        }
+
+        return $confirmed;
+    }
+
     /** @param array<mixed> $tx */
     private static function toConfirmed(array $tx): ConfirmedTransaction
     {
         $id = $tx['id'] ?? null;
         $status = $tx['status'] ?? null;
         $amount = $tx['amountBreakdown']['base'] ?? $tx['amount'] ?? null;
-        if (! is_string($id) || ! in_array($status, ['PENDING', 'PAID'], true) || ! is_numeric($amount)) {
+        // Solo PAID cuenta; cualquier otro estado (PENDING, o los de tarjeta) es «aún no pagado».
+        if (! is_string($id) || ! is_string($status) || $status === '' || ! is_numeric($amount)) {
             throw new PaymentProviderError('Transacción de Pey con formato inesperado');
         }
         $datePaid = $tx['datePaid'] ?? null;

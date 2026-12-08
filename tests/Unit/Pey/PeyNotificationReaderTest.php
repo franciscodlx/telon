@@ -66,3 +66,34 @@ it('verifica la firma antes de leer el contenido', function () {
     [$body, $headers] = signed(['type' => 'codi.qr.payment_received'], new StandardWebhooks('whsec_'.base64_encode('otro')));
     reader()->read($body, $headers);
 })->throws(InvalidSignature::class);
+
+it('traduce una liga pagada (contrato de docs.pey.mx/docs/webhooks/payment-link/status-update)', function () {
+    [$body, $headers] = signed([
+        'apiKeyId' => 'k1', 'type' => 'payment_link.status_updated', 'paymentLinkId' => '01LINK', 'status' => 'PAID',
+        'clientReferenceId' => 'pr-7', 'remainingAmount' => 0,
+        'transactions' => [[
+            'transactionId' => 'TXL', 'paymentMethod' => 'CARD', 'amount' => 6.1,
+            'amountBreakdown' => ['base' => 5, 'tip' => 0, 'fee' => 1.1], 'metadata' => ['chapterId' => 'ch1', 'paymentRequestId' => 'otro'],
+        ]],
+    ]);
+
+    $n = reader()->read($body, $headers);
+
+    expect($n->isPayment)->toBeTrue()
+        ->and($n->channel)->toBe(PaymentChannel::PaymentLink)
+        ->and($n->transactionId)->toBe('TXL')
+        ->and($n->amount?->cents)->toBe(500)
+        ->and($n->externalMetadata)->toBe(['chapterId' => 'ch1', 'paymentRequestId' => 'pr-7']);
+});
+
+it('una liga en proceso o parcial no es un pago', function (string $status) {
+    [$body, $headers] = signed(['type' => 'payment_link.status_updated', 'paymentLinkId' => '01LINK', 'status' => $status, 'transactions' => []]);
+
+    expect(reader()->read($body, $headers)->isPayment)->toBeFalse();
+})->with(['PROCESSING', 'PARTIAL']);
+
+it('rechaza una liga pagada sin transacción', function () {
+    [$body, $headers] = signed(['type' => 'payment_link.status_updated', 'status' => 'PAID', 'transactions' => []]);
+
+    reader()->read($body, $headers);
+})->throws(MalformedNotification::class);

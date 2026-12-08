@@ -243,7 +243,8 @@ button.ghost[aria-pressed='true'] {
   background: color-mix(in oklch, var(--color-gold) 15%, var(--color-surface));
 }
 
-button.big {
+button.big,
+.button.big {
   inline-size: 100%;
   font-size: 1.2rem;
   min-block-size: 56px;

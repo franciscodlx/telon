@@ -8,6 +8,7 @@ use App\Application\Ports\Clock;
 use App\Application\Ports\CodiCharge;
 use App\Application\Ports\ConfirmedTransaction;
 use App\Application\Ports\PaymentGateway;
+use App\Application\Ports\PaymentLinkCharge;
 use App\Domain\Money;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
@@ -60,8 +61,22 @@ final readonly class PeySimulator implements PaymentGateway
             ->all());
     }
 
+    /** Sin página de pago real: la «liga» regresa a la página de voto y se paga con «Simular pago». */
+    public function createPaymentLink(PaymentLinkCharge $charge): array
+    {
+        $paymentLinkId = (string) Str::ulid();
+        $this->issue($paymentLinkId, 'link', new CodiCharge($charge->amount, 'Liga de pago', '0000000', 0, $charge->metadata), null);
+
+        return ['paymentLinkId' => $paymentLinkId, 'url' => $charge->successUrl];
+    }
+
+    public function listPaymentLinkTransactions(string $paymentLinkId): array
+    {
+        return $this->listQrTransactions($paymentLinkId);
+    }
+
     /**
-     * Simula que alguien pagó desde su app bancaria.
+     * Simula que alguien pagó desde su app bancaria (o con tarjeta en la liga de pago).
      *
      * @param  int  $deliveries  >1 demuestra la deduplicación; 0 simula un webhook perdido
      *                           (el pago existe en «Pey» y solo la conciliación lo encuentra).
@@ -75,9 +90,10 @@ final readonly class PeySimulator implements PaymentGateway
         }
         $amount = $amountPesos ?? ((int) $issued->amount_cents) / 100;
         $isQr = $issued->channel === 'qr';
-        $transactionId = $isQr ? (string) Str::ulid() : (string) $issued->transaction_id;
-        if (! $isQr && $this->db->table('sim_transactions')->where('id', $transactionId)->exists()) {
-            throw new \InvalidArgumentException('Esa notificación de cobro ya se pagó');
+        $isLink = $issued->channel === 'link';
+        $transactionId = $isQr || $isLink ? (string) Str::ulid() : (string) $issued->transaction_id;
+        if (! $isQr && $this->db->table('sim_transactions')->where('ref', $ref)->exists()) {
+            throw new \InvalidArgumentException($isLink ? 'Esa liga de pago ya se pagó' : 'Esa notificación de cobro ya se pagó');
         }
         $now = $this->clock->now();
         /** @var array<string, string> $metadata */
@@ -91,24 +107,26 @@ final readonly class PeySimulator implements PaymentGateway
             'paid_at' => $now->getTimestamp(),
         ]);
 
-        $body = (string) json_encode(array_filter([
-            'type' => $isQr ? 'codi.qr.payment_received' : 'codi.pn.payment_received',
-            'amount' => $amount,
-            'apiKeyId' => 'sim-api-key',
-            'codiQrId' => $isQr ? $ref : null,
-            'concept' => $issued->concept,
-            'datePaid' => $now->getTimestamp(),
-            'numRef' => $issued->num_ref,
-            'transactionId' => $transactionId,
-            'metadata' => [
-                'clabe' => '000000000000000000',
-                'bankCode' => 40012,
-                'accountType' => 40,
-                'description' => $issued->concept,
-                'trackingKey' => 'SIM'.random_int(1_000_000, 9_999_999),
-                'externalMetadata' => $metadata,
-            ],
-        ], fn (mixed $v): bool => $v !== null));
+        $body = $isLink
+            ? self::linkPaidBody($ref, $transactionId, $amount, $metadata)
+            : (string) json_encode(array_filter([
+                'type' => $isQr ? 'codi.qr.payment_received' : 'codi.pn.payment_received',
+                'amount' => $amount,
+                'apiKeyId' => 'sim-api-key',
+                'codiQrId' => $isQr ? $ref : null,
+                'concept' => $issued->concept,
+                'datePaid' => $now->getTimestamp(),
+                'numRef' => $issued->num_ref,
+                'transactionId' => $transactionId,
+                'metadata' => [
+                    'clabe' => '000000000000000000',
+                    'bankCode' => 40012,
+                    'accountType' => 40,
+                    'description' => $issued->concept,
+                    'trackingKey' => 'SIM'.random_int(1_000_000, 9_999_999),
+                    'externalMetadata' => $metadata,
+                ],
+            ], fn (mixed $v): bool => $v !== null));
 
         $webhookId = 'msg_'.Str::uuid();
         $timestamp = $now->getTimestamp();
@@ -124,6 +142,31 @@ final readonly class PeySimulator implements PaymentGateway
         }
 
         return ['transactionId' => $transactionId, 'statuses' => $statuses];
+    }
+
+    /**
+     * Forma de payment_link.status_updated (docs.pey.mx/docs/webhooks/payment-link/status-update).
+     *
+     * @param  array<string, string>  $metadata
+     */
+    private static function linkPaidBody(string $paymentLinkId, string $transactionId, float $amount, array $metadata): string
+    {
+        return (string) json_encode([
+            'apiKeyId' => 'sim-api-key',
+            'type' => 'payment_link.status_updated',
+            'paymentLinkId' => $paymentLinkId,
+            'status' => 'PAID',
+            'clientReferenceId' => $metadata['paymentRequestId'] ?? null,
+            'remainingAmount' => 0,
+            'transactions' => [[
+                'transactionId' => $transactionId,
+                'paymentMethod' => 'CARD',
+                'amount' => $amount,
+                'amountBreakdown' => ['base' => $amount, 'tip' => 0, 'fee' => 0],
+                'applicationFee' => 0,
+                'metadata' => $metadata,
+            ]],
+        ]);
     }
 
     private function issue(string $ref, string $channel, CodiCharge $charge, ?string $transactionId): void

@@ -160,6 +160,7 @@ final class TelonServiceProvider extends ServiceProvider
 
         // Escalares de configuración para los casos de uso (binding contextual).
         $this->app->when(RequestVote::class)->needs('$chargeTtlSeconds')->giveConfig('telon.pey.charge_ttl_seconds');
+        $this->app->when(RequestVote::class)->needs('$publicUrl')->giveConfig('app.url');
         $this->app->when(HandlePaymentNotification::class)->needs('$confirmWithProvider')->giveConfig('telon.pey.confirm_with_provider');
         $this->app->when(ReconcilePayments::class)->needs('$graceSeconds')->giveConfig('telon.pey.reconcile_grace_seconds');
         $this->app->when(ReconcilePayments::class)->needs('$onError')->give(fn () => function (PaymentRequest $request, \Throwable $e): void {

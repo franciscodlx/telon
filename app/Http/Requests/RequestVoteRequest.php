@@ -16,13 +16,17 @@ final class RequestVoteRequest extends FormRequest
     {
         return [
             'option' => ['required', Rule::in(StoryOption::KEYS)],
-            'channel' => ['required', Rule::in(['qr', 'push'])],
+            'channel' => ['required', Rule::in(['qr', 'push', 'link'])],
             'phone' => ['required_if:channel,push', 'nullable', 'string', 'max:20'],
         ];
     }
 
     public function channel(): PaymentChannel
     {
-        return $this->string('channel')->toString() === 'push' ? PaymentChannel::CodiPush : PaymentChannel::CodiQr;
+        return match ($this->string('channel')->toString()) {
+            'push' => PaymentChannel::CodiPush,
+            'link' => PaymentChannel::PaymentLink,
+            default => PaymentChannel::CodiQr,
+        };
     }
 }

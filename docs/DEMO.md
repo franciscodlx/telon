@@ -34,6 +34,7 @@
 | CoDi aún no activo en Pey | Demo en una copia local en simulador (`PEY_MODE=simulator composer dev`) + **Público simulado** («Soltar al público»); di que es el mismo código y la misma ruta (QR → webhook firmado → voto) | La experiencia completa, con «demo» en los botones |
 | Se cae el internet del lugar | Hotspot del celular en la laptop del proyector | Nada: la pantalla se reconecta y se pone al día con la bitácora |
 | El WebSocket está bloqueado (red del lugar) | Nada: la pantalla sondea cada 2 s sola («Actualizando cada 2 s») | Igual, con 1–2 s de retraso |
+| Alguien no tiene CoDi | Que vote desde el celular con **«Con tarjeta»** (liga de pago de Pey) | Su voto aparece igual que uno CoDi |
 | Un pago no aparece | Operador → **Conciliar con Pey** (también corre sola cada 30 s) | El voto aparece en segundos |
 | Muse tarda o falla | Nada: escribe el guion de respaldo; «Reintentar escritura» si hiciera falta | Un capítulo, siempre |
 | Muse Image falla | Nada: el capítulo sigue sin imagen | Texto y mural sin fondo |
@@ -41,9 +42,10 @@
 
 ## Números para el jurado
 
-- 179 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 25 Vitest, 40 Playwright con
+- 190 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 27 Vitest, 44 Playwright con
   axe en claro/oscuro, escritorio/celular.
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.
+- Tres formas de pagar (QR CoDi, cobro al celular, tarjeta por liga de pago): nadie se queda sin votar.
 - Tres capas de idempotencia (bandeja `webhook-id`, libro por `transactionId`, capítulo único por número),
   confirmación con `GET /transaction` antes de contar, conciliación cada 30 s.

@@ -8,6 +8,7 @@ use App\Application\Errors\PaymentProviderError;
 use App\Application\Ports\CodiCharge;
 use App\Application\Ports\ConfirmedTransaction;
 use App\Application\Ports\PaymentGateway;
+use App\Application\Ports\PaymentLinkCharge;
 use App\Application\Ports\ServiceHealth;
 
 /**
@@ -36,6 +37,16 @@ final readonly class ObservedPaymentGateway implements PaymentGateway
     public function listQrTransactions(string $codiQrId): array
     {
         return $this->observe(fn () => $this->inner->listQrTransactions($codiQrId));
+    }
+
+    public function createPaymentLink(PaymentLinkCharge $charge): array
+    {
+        return $this->observe(fn () => $this->inner->createPaymentLink($charge));
+    }
+
+    public function listPaymentLinkTransactions(string $paymentLinkId): array
+    {
+        return $this->observe(fn () => $this->inner->listPaymentLinkTransactions($paymentLinkId));
     }
 
     /**

@@ -65,6 +65,12 @@ final readonly class ReconcilePayments
                 fn (ConfirmedTransaction $t): bool => $t->paid,
             ));
         }
+        if ($request->channel === PaymentChannel::PaymentLink && $request->paymentLinkId !== null) {
+            return array_values(array_filter(
+                $this->gateway->listPaymentLinkTransactions($request->paymentLinkId),
+                fn (ConfirmedTransaction $t): bool => $t->paid,
+            ));
+        }
         if ($request->channel === PaymentChannel::CodiPush && $request->providerTransactionId !== null) {
             $tx = $this->gateway->getTransaction($request->providerTransactionId);
 

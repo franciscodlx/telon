@@ -56,11 +56,11 @@ export interface StoryEvent {
   occurredAt: string;
 }
 
-export type Channel = 'qr' | 'push';
+export type Channel = 'qr' | 'push' | 'link';
 
 export interface VoteTicket {
   paymentRequestId: string;
-  channel: 'CODI_QR' | 'CODI_PUSH';
+  channel: 'CODI_QR' | 'CODI_PUSH' | 'LINK';
   chapterId: string;
   option: StoryOption;
   amountCents: number;
@@ -68,16 +68,19 @@ export interface VoteTicket {
   qrString: string | null;
   codiQrId: string | null;
   phone: string | null;
+  /** Página de pago con tarjeta de Pey (canal LINK). */
+  paymentUrl: string | null;
   numRef: string;
   expiresAt: string;
 }
 
 export interface VoteStatus {
   paymentRequestId: string;
-  channel: string;
+  channel: VoteTicket['channel'];
   chapterId: string;
   optionKey: OptionKey;
   paid: boolean;
+  amountLabel: string;
   expired: boolean;
   expiresAt: string;
 }
