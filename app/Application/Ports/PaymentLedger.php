@@ -17,6 +17,14 @@ interface PaymentLedger
     public function countForShow(string $showId): int;
 
     /**
+     * Para los números de la función: cargos por canal, cuántos llegaron tarde y, por cargo,
+     * los segundos entre el pago en el banco y el momento en que lo contamos.
+     *
+     * @return array{byChannel: array<string, int>, late: int, secondsToCount: list<int>}
+     */
+    public function statsForShow(string $showId): array;
+
+    /**
      * Cargos de la función en el orden en que se registraron (para el mural).
      *
      * @return list<LedgerEntry>

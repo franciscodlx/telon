@@ -90,6 +90,11 @@ final readonly class DbPaymentRequestRepository implements PaymentRequestReposit
         return $wish === null ? null : (string) $wish;
     }
 
+    public function countPaidWishes(string $showId): int
+    {
+        return $this->db->table('payment_requests')->where('show_id', $showId)->where('paid', true)->whereNotNull('wish')->count();
+    }
+
     public function listPaidWishes(string $chapterId): array
     {
         return array_values($this->db->table('payment_requests')

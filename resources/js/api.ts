@@ -160,6 +160,7 @@ const id = (value: string) => encodeURIComponent(value);
 
 export const api = {
   show: (showId: string) => call<ShowView>('GET', `/shows/${id(showId)}`),
+  stats: (showId: string) => call<ShowStats>('GET', `/shows/${id(showId)}/stats`),
   events: (showId: string, after: number) =>
     call<{ events: StoryEvent[] }>('GET', `/shows/${id(showId)}/events?after=${after}`),
   requestVote: (chapterId: string, option: OptionKey, channel: Channel, phone?: string, wish?: string) =>
@@ -221,6 +222,21 @@ export interface Mural {
 export const muralApi = {
   get: (showId: string) => call<Mural>('GET', `/shows/${encodeURIComponent(showId)}/mural`),
 };
+
+/** Los números de la función (ADR 0018). */
+export interface ShowStats {
+  payments: number;
+  raisedCents: number;
+  raisedLabel: string;
+  byChannel: { qr: number; push: number; link: number };
+  lateSupport: number;
+  duplicatesBlocked: number;
+  countedTwice: number;
+  secondsToCount: { p50: number | null; p95: number | null };
+  chapters: number;
+  wishesPaid: number;
+  wishesFulfilled: number;
+}
 
 export interface ServiceState {
   ok: boolean | null;

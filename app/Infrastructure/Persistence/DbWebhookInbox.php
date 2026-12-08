@@ -17,14 +17,27 @@ final readonly class DbWebhookInbox implements WebhookInbox
         return $this->db->table('webhook_deliveries')->where('delivery_id', $deliveryId)->exists();
     }
 
-    public function record(string $deliveryId, string $eventType, string $outcome): void
+    public function record(string $deliveryId, string $eventType, string $outcome, ?string $showId = null): void
     {
         $this->db->table('webhook_deliveries')->insert([
             'delivery_id' => $deliveryId,
             'event_type' => $eventType,
             'outcome' => $outcome,
             'received_at' => Time::toDb($this->clock->now()),
+            'show_id' => $showId,
         ]);
+    }
+
+    public function noteRepeat(string $deliveryId): void
+    {
+        $this->db->table('webhook_deliveries')->where('delivery_id', $deliveryId)->increment('repeats');
+    }
+
+    public function duplicatesForShow(string $showId): int
+    {
+        $deliveries = $this->db->table('webhook_deliveries')->where('show_id', $showId);
+
+        return (int) (clone $deliveries)->sum('repeats') + (clone $deliveries)->where('outcome', 'duplicate')->count();
     }
 
     public function recent(int $limit): array

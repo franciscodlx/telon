@@ -43,6 +43,8 @@ final readonly class HandlePaymentNotification
         $notification = $this->reader->read($rawBody, $headers);
 
         if ($this->inbox->has($notification->deliveryId)) {
+            $this->inbox->noteRepeat($notification->deliveryId);
+
             return 'duplicate';
         }
         if (! $notification->isPayment) {
@@ -65,6 +67,8 @@ final readonly class HandlePaymentNotification
         $result = $this->uow->run(function () use ($notification, $amount): ApplyResult {
             // Re-chequeo dentro de la transacción: dos entregas simultáneas no pasan ambas.
             if ($this->inbox->has($notification->deliveryId)) {
+                $this->inbox->noteRepeat($notification->deliveryId);
+
                 return new ApplyResult('duplicate');
             }
             $request = $this->match($notification);
@@ -76,7 +80,7 @@ final readonly class HandlePaymentNotification
                     $notification->channel,
                     $notification->paidAt ?? new \DateTimeImmutable,
                 ));
-            $this->inbox->record($notification->deliveryId, $notification->eventType, $applied->outcome);
+            $this->inbox->record($notification->deliveryId, $notification->eventType, $applied->outcome, $request?->showId);
 
             return $applied;
         });

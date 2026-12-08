@@ -24,7 +24,7 @@
 | 1:10 | Un celular vota B **con encargo**: «que aparezca un perro astronauta» → la pantalla lo anuncia en «Encargos en juego» | «¿Quieren más que votar? Paguen un encargo. Muse lo revisa antes de cobrar, y si su opción gana, la historia lo cumple.» |
 | 1:30 | Operador: **Cerrar votación ahora** (o llega la meta). Fanfarria. «La sala eligió B…» | «Ganó la B. Ahora Muse, el modelo de Meta, escribe el siguiente capítulo siguiendo su decisión.» |
 | 1:45 | «Muse está escribiendo el capítulo 2…» → aparece con «Encargo del público», se narra; luego su ilustración | «Si Muse fallara, un narrador de respaldo toma la palabra: la función nunca se queda en silencio.» |
-| 2:10 | Operador: Notificaciones del banco (Voto contado) y Estado de los servicios | «Probamos 1,051 pagos en 30 s con avisos repetidos: cada uno contó exactamente una vez, auditado.» |
+| 2:10 | Operador: **Los números de la función** (pagos por canal, avisos repetidos bloqueados, 0 contados dos veces, segundos del banco a la pantalla) | «Estos números son de esta función, ahora mismo. Y en carga: 1,051 pagos en 30 s con avisos repetidos, cada uno contó exactamente una vez, auditado.» |
 | 2:30 | Celular: «¡Tu voto por B contó!», letra grande, «Escuchar capítulo» | «Accesible: letra + figura + color, voz y subtítulos, tamaño de letra, teclado y lector de pantalla (WCAG 2.2 AA).» |
 | 2:45 | Celular al final: la historia completa + el mural, **Compartir la historia** | «Y al final, cada quien se lleva la historia que pagó.» |
 
@@ -44,7 +44,7 @@
 
 ## Números para el jurado
 
-- 216 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 27 Vitest, 48 Playwright con
+- 221 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 29 Vitest, 50 Playwright con
   axe en claro/oscuro, escritorio/celular.
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.

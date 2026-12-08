@@ -4,6 +4,7 @@ import { announce } from '../lib/announcer';
 import { decisionSentence, formatCents } from '../lib/format';
 import { ChapterIllustration } from './ChapterIllustration';
 import { MuralLegend, MuralView, useMural } from './MuralView';
+import { ShowNumbers } from './ShowNumbers';
 
 /**
  * El final: lo que la sala pagó por escribir. En la pantalla grande y en cada celular («llévate la
@@ -15,10 +16,11 @@ export function FinishedStory({ show, shareable = false }: { show: ShowView; sha
     <section className="finished" aria-labelledby="fin-title">
       <h2 id="fin-title">Fin</h2>
       <p className="lead">
-        La sala escribió esta historia con {show.payments} {show.payments === 1 ? 'pago' : 'pagos'} CoDi:{' '}
+        La sala escribió esta historia con {show.payments} {show.payments === 1 ? 'pago' : 'pagos'}:{' '}
         {formatCents(show.raisedCents)}.
       </p>
       {shareable && <ShareStory show={show} />}
+      <ShowNumbers show={show} />
       <h3>El mural que pintó la sala</h3>
       <MuralLegend />
       <MuralView mural={mural} compact />

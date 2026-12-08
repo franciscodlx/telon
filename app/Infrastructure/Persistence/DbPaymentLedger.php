@@ -44,6 +44,22 @@ final readonly class DbPaymentLedger implements PaymentLedger
         return $this->db->table('charges')->where('show_id', $showId)->count();
     }
 
+    public function statsForShow(string $showId): array
+    {
+        $rows = $this->db->table('charges')->where('show_id', $showId)->get(['channel', 'late', 'paid_at', 'recorded_at']);
+        $byChannel = [];
+        $late = 0;
+        $seconds = [];
+        foreach ($rows as $row) {
+            $channel = (string) $row->channel;
+            $byChannel[$channel] = ($byChannel[$channel] ?? 0) + 1;
+            $late += (int) (bool) $row->late;
+            $seconds[] = max(0, (int) $row->recorded_at - (int) $row->paid_at);
+        }
+
+        return ['byChannel' => $byChannel, 'late' => $late, 'secondsToCount' => $seconds];
+    }
+
     public function listForShow(string $showId): array
     {
         return array_values($this->db->table('charges')

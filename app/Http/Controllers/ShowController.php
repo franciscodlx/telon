@@ -8,6 +8,7 @@ use App\Application\Ports\ChapterWritingQueue;
 use App\Application\Ports\ShowRepository;
 use App\Application\UseCases\CreateShow;
 use App\Application\UseCases\GetMural;
+use App\Application\UseCases\GetShowStats;
 use App\Application\UseCases\GetShowView;
 use App\Domain\Show;
 use App\Http\Requests\CreateShowRequest;
@@ -56,6 +57,12 @@ final class ShowController
     public function mural(string $showId, GetMural $mural): JsonResponse
     {
         return response()->json($mural->execute($showId));
+    }
+
+    /** Los números de la función: agregados, sin datos personales (ADR 0018). */
+    public function stats(string $showId, GetShowStats $stats): JsonResponse
+    {
+        return response()->json($stats->execute($showId));
     }
 
     /** Bitácora para ponerse al día (o para sondear si no hay WebSockets). */

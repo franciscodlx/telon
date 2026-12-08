@@ -22,6 +22,8 @@ interface PaymentRequestRepository
     /** El primer encargo pagado para la opción que ganó: es el que cumple el siguiente capítulo. */
     public function firstPaidWish(string $chapterId, string $optionKey): ?string;
 
+    public function countPaidWishes(string $showId): int;
+
     /** @return list<array{optionKey: string, wish: string}> Encargos en juego de un capítulo, en orden de pago. */
     public function listPaidWishes(string $chapterId): array;
 

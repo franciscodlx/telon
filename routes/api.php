@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/shows/{showId}', [ShowController::class, 'show'])->name('shows.show');
 Route::get('/shows/{showId}/mural', [ShowController::class, 'mural'])->name('shows.mural');
+Route::get('/shows/{showId}/stats', [ShowController::class, 'stats'])->name('shows.stats');
 Route::get('/shows/{showId}/events', [ShowController::class, 'events'])->name('shows.events');
 Route::post('/chapters/{chapterId}/votes', [VoteController::class, 'store'])
     ->middleware('throttle:votes')

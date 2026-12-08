@@ -18,6 +18,7 @@ import { announce } from '../lib/announcer';
 import { describeEvent } from '../lib/events';
 import { currentChapter, formatCents } from '../lib/format';
 import { useShowLive } from '../lib/live';
+import { ShowNumbers } from '../components/ShowNumbers';
 import { optionIdentity } from '../lib/options';
 
 const selectedFromUrl = () => new URLSearchParams(window.location.search).get('funcion');
@@ -383,6 +384,8 @@ function ControlPanel({ showId }: { showId: string }) {
           {message}
         </p>
       )}
+
+      {show && <ShowNumbers show={show} />}
 
       <h3>Bitácora en vivo</h3>
       {log.length === 0 ? (
