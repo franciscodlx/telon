@@ -28,3 +28,9 @@ Thumbs.db
 /storage/phpstan
 /test-results
 /playwright-report
+# Configuración local de agentes/IDE (no va en el repo)
+/.agents
+/.cursor
+/AGENTS.md
+/boost.json
+/.claude/settings.local.json

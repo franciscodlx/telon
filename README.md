@@ -26,8 +26,7 @@ composer install && npm install       # npm install activa husky
 cp .env.example .env && php artisan key:generate   # (ya existe si clonaste en esta máquina)
 php artisan migrate
 composer demo                         # función completa con el simulador de Pey, en consola
-composer dev                          # API en http://localhost:7270 + cola + logs
-php artisan schedule:work             # (otra terminal) cierre por tiempo + conciliación cada 30 s
+composer dev                          # API en http://localhost:7270 + cola + scheduler (cierre por tiempo y conciliación)
 ```
 
 Crear una función y votar por la API (el token está en `.env` → `ADMIN_TOKEN`):
