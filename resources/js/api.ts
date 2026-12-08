@@ -1,0 +1,171 @@
+/** Cliente de la API de Telón. Tipos espejo de GetShowView / VoteTicket / GetVoteStatus. */
+export type OptionKey = 'a' | 'b' | 'c';
+
+export interface StoryOption {
+  key: OptionKey;
+  label: string;
+}
+
+export interface Tally {
+  key: OptionKey;
+  amountCents: number;
+  votes: number;
+}
+
+export interface ChapterView {
+  id: string;
+  number: number;
+  title: string;
+  text: string;
+  status: 'voting' | 'decided' | 'final';
+  options: StoryOption[];
+  tallies: Tally[];
+  leader: OptionKey | null;
+  decided: OptionKey | null;
+  closeReason: 'goal' | 'deadline' | 'manual' | null;
+  votingEndsAt: string | null;
+  goalCents: number | null;
+  raisedCents: number;
+}
+
+export interface ShowView {
+  id: string;
+  title: string;
+  premise: string;
+  status: 'live' | 'finished';
+  stage: 'writing' | 'voting' | 'finished';
+  votePriceCents: number;
+  votePriceLabel: string;
+  goalCents: number | null;
+  voteSeconds: number | null;
+  maxChapters: number;
+  raisedCents: number;
+  raisedLabel: string;
+  payments: number;
+  currentChapterId: string | null;
+  chapters: ChapterView[];
+  lastSequence: number;
+}
+
+export interface StoryEvent {
+  sequence: number;
+  type: string;
+  payload: Record<string, unknown>;
+  occurredAt: string;
+}
+
+export type Channel = 'qr' | 'push';
+
+export interface VoteTicket {
+  paymentRequestId: string;
+  channel: 'CODI_QR' | 'CODI_PUSH';
+  chapterId: string;
+  option: StoryOption;
+  amountCents: number;
+  amountLabel: string;
+  qrString: string | null;
+  codiQrId: string | null;
+  phone: string | null;
+  numRef: string;
+  expiresAt: string;
+}
+
+export interface VoteStatus {
+  paymentRequestId: string;
+  channel: string;
+  chapterId: string;
+  optionKey: OptionKey;
+  paid: boolean;
+  expired: boolean;
+  expiresAt: string;
+}
+
+export interface ShowSummary {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryRow {
+  deliveryId: string;
+  eventType: string;
+  outcome: string;
+  receivedAt: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const TOKEN_KEY = 'telon.adminToken';
+export const session = {
+  token: (): string | null => sessionStorage.getItem(TOKEN_KEY),
+  save: (token: string) => {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  },
+  clear: () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+  },
+};
+
+async function call<T>(method: string, path: string, body?: unknown, admin = false): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = admin ? session.token() : null;
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const init: RequestInit = { method, headers };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(`/api${path}`, init);
+  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error ?? data.message ?? messageFor(res.status));
+  }
+  return data as T;
+}
+
+function messageFor(status: number): string {
+  if (status === 429) return 'Demasiados intentos seguidos. Espera un momento y vuelve a intentar.';
+  if (status === 404) return 'No encontramos esa función.';
+  if (status >= 500) return 'El servidor tuvo un problema. Intenta de nuevo.';
+  return 'No se pudo completar la acción.';
+}
+
+const id = (value: string) => encodeURIComponent(value);
+
+export const api = {
+  show: (showId: string) => call<ShowView>('GET', `/shows/${id(showId)}`),
+  events: (showId: string, after: number) =>
+    call<{ events: StoryEvent[] }>('GET', `/shows/${id(showId)}/events?after=${after}`),
+  requestVote: (chapterId: string, option: OptionKey, channel: Channel, phone?: string) =>
+    call<VoteTicket>('POST', `/chapters/${id(chapterId)}/votes`, {
+      option,
+      channel,
+      ...(phone ? { phone } : {}),
+    }),
+  voteStatus: (paymentRequestId: string) => call<VoteStatus>('GET', `/votes/${id(paymentRequestId)}`),
+  simulatePayment: (paymentRequestId: string) =>
+    call<{ queued: boolean }>('POST', '/simulator/payments', { paymentRequestId }),
+
+  // Operador (Bearer ADMIN_TOKEN)
+  shows: () => call<{ shows: ShowSummary[] }>('GET', '/shows', undefined, true),
+  createShow: (input: {
+    title: string;
+    premise: string;
+    votePrice: number;
+    maxChapters: number;
+    voteSeconds?: number;
+    goal?: number;
+  }) => call<ShowView>('POST', '/shows', input, true),
+  advance: (showId: string) => call<{ queued: boolean }>('POST', `/shows/${id(showId)}/advance`, {}, true),
+  closeVoting: (chapterId: string) =>
+    call<{ closed: boolean }>('POST', `/chapters/${id(chapterId)}/close`, {}, true),
+  reconcile: () => call<Record<string, number>>('POST', '/operator/reconcile', {}, true),
+  webhooks: () =>
+    call<{ mode: string; deliveries: WebhookDeliveryRow[] }>('GET', '/operator/webhooks', undefined, true),
+};

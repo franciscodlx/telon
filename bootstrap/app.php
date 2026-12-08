@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::middleware([])->group(base_path('routes/webhooks.php'));
             // Un celular no puede emitir cobros sin fin; la pantalla grande reutiliza sus QR.
-            RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(30)->by((string) $request->ip()));
+            RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(max(1, (int) config('telon.vote_rate_per_minute')))->by((string) $request->ip()));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

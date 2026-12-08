@@ -40,9 +40,15 @@ final class ShowController
         return response()->json($view->execute($show->id), 201);
     }
 
-    public function show(string $showId, GetShowView $view): JsonResponse
+    /**
+     * Vista + la secuencia de la bitácora a partir de la cual escuchar. La secuencia se lee ANTES
+     * que la vista: un evento que caiga en medio se vuelve a recibir (inofensivo), nunca se pierde.
+     */
+    public function show(string $showId, GetShowView $view, ShowEventFeed $feed): JsonResponse
     {
-        return response()->json($view->execute($showId));
+        $sequence = $feed->lastSequence($showId);
+
+        return response()->json([...$view->execute($showId), 'lastSequence' => $sequence]);
     }
 
     /** Bitácora para ponerse al día (o para sondear si no hay WebSockets). */

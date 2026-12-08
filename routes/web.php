@@ -1,11 +1,20 @@
 <?php
 
+use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => response()->json(['app' => 'Telón', 'docs' => 'README.md']));
+/*
+| Pantallas (React): inicio, operador, escenario (pantalla grande) y voto (celular).
+*/
+
+Route::get('/', [PageController::class, 'home'])->name('home');
+Route::get('/operador', [PageController::class, 'operator'])->name('operator');
+Route::get('/f/{showId}', [PageController::class, 'stage'])->where('showId', '[0-9A-Za-z]{1,64}')->name('stage');
+Route::get('/v/{showId}', [PageController::class, 'vote'])->where('showId', '[0-9A-Za-z]{1,64}')->name('vote');
 
 Route::get('/healthz', fn () => response()->json([
     'ok' => true,
     'pey' => config('telon.pey.mode'),
     'writer' => config('telon.story.writer'),
+    'realtime' => config('broadcasting.default'),
 ]))->name('healthz');

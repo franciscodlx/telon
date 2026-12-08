@@ -13,8 +13,9 @@ escribe el siguiente capítulo. Guía: `README.md`. Arquitectura: `docs/ARCHITEC
 - **Idempotencia (ADR 0002):** cualquier efecto nuevo de un pago va en `PaymentApplier` (lo usan webhook y conciliación), dentro de la `UnitOfWork`; publicar y encolar solo vía `AfterCommit`.
 - **Webhooks** en `routes/webhooks.php`, fuera del grupo `web` (sin CSRF/sesión). Las pruebas omiten CSRF: valida a mano con `composer demo` o HTTP real.
 - Composición solo en `app/Providers/TelonServiceProvider.php`.
+- **Web** en `resources/js` (React + TS estricto, ADR 0008): accesibilidad verificada con axe en E2E; opciones por letra + figura + color, nunca solo color. Tiempo real (ADR 0007): todo hecho nuevo va por `EventPublisher` (bitácora con secuencia + Reverb); el navegador deduplica por secuencia.
 
 ## Comandos
 
-- `composer check` (Pint + PHPStan nivel 8 + Pest) · `composer demo` (función completa en el simulador) · `composer dev` (servidor :7270 + cola + scheduler, con concurrently).
+- `composer check` (Pint + PHPStan nivel 8 + Pest) · `npm run check` (+ TypeScript + Vitest) · `npm run e2e` (Playwright + axe, :7279) · `composer demo` · `composer dev` (app :7270 + cola + scheduler + Reverb :7272 + Vite :7271).
 - Pruebas puntuales: `php artisan test --compact --filter=...`.

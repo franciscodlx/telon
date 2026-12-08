@@ -10,6 +10,8 @@ app/Infrastructure  Adaptadores: Pey (HTTP, simulador, Standard Webhooks), persi
                     narradores (Claude, guion, respaldo), cola, eventos/transmisión, reloj, ids.
 app/Http            Controladores delgados, Form Requests, middleware de operador.
 app/Console         Comando telon:demo.
+resources/js        Web React (ADR 0008): pages/ (Home, Operator, Stage, Vote), components/, lib/live.ts
+                    (tiempo real, ADR 0007), lib/speech.ts (narración con subtítulos).
 app/Providers/TelonServiceProvider   Raíz de composición: único lugar que elige adaptadores.
 ```
 
@@ -40,3 +42,21 @@ de una transacción.
 
 El scheduler (`schedule:work`) corre `CloseDueVotings` cada 5 s y `ReconcilePayments` cada 30 s, ambos con
 `withoutOverlapping`. Las fechas se guardan como segundos Unix en UTC.
+
+## Pantallas y tiempo real (ADR 0007, 0008)
+
+```
+ PaymentApplier ─ eventos ─▶ AfterCommit ─▶ LaravelEventPublisher ─┬─ show_events (secuencia)
+                                                                  └─ Reverb canal funcion.{id}
+ navegador: useShowLive ── WebSocket ──┐
+                         └─ /events?after=N (2 s sin WS · 15 s con WS)
+                                       └─▶ ingest(): descarta secuencias vistas ─▶ GET /api/shows/{id}
+```
+
+| Pantalla | Ruta | Para quién |
+|---|---|---|
+| Portada | `/` | Qué es y cómo se juega |
+| Operador | `/operador` | Crear funciones, cerrar votación, reintentar escritura, conciliar, notificaciones del banco |
+| Escenario | `/f/{id}` | Pantalla grande: capítulo, QR CoDi por opción, conteo en vivo, voz + subtítulos |
+| Voto | `/v/{id}` | Celular: leer/escuchar, elegir, cobro CoDi al celular, «tu voto contó» |
+

@@ -28,4 +28,10 @@ final readonly class ShowEventFeed
                 'occurredAt' => Time::required($row->occurred_at)->format(DATE_ATOM),
             ])->all());
     }
+
+    /** Último número de secuencia de la función (0 si aún no pasa nada): desde ahí se escucha. */
+    public function lastSequence(string $showId): int
+    {
+        return (int) $this->db->table('show_events')->where('show_id', $showId)->max('id');
+    }
 }

@@ -26,8 +26,17 @@ composer install && npm install       # npm install activa husky
 cp .env.example .env && php artisan key:generate   # (ya existe si clonaste en esta máquina)
 php artisan migrate
 composer demo                         # función completa con el simulador de Pey, en consola
-composer dev                          # API en http://localhost:7270 + cola + scheduler (cierre por tiempo y conciliación)
+composer dev                          # app :7270 + cola + scheduler + Reverb :7272 + Vite :7271
 ```
+
+Abre **http://localhost:7270/operador** (token: `ADMIN_TOKEN` del `.env`), crea una función y usa
+«Abrir pantalla grande» y «Abrir página de voto». En modo simulador los botones «Simular pago» hacen de banco.
+
+| Pantalla | Ruta | Para quién |
+|---|---|---|
+| Escenario | `/f/{id}` | Proyector: capítulo, un QR CoDi por opción, conteo en vivo, narración por voz con subtítulos |
+| Voto | `/v/{id}` | Celular: leer o escuchar, elegir, cobro CoDi al celular y confirmación «tu voto contó» |
+| Operador | `/operador` | Crear funciones, cerrar votación, reintentar escritura, conciliar, notificaciones del banco |
 
 Crear una función y votar por la API (el token está en `.env` → `ADMIN_TOKEN`):
 
@@ -56,11 +65,16 @@ En el homelab el `.env` vive en el servidor con permisos `600` (iteración 4).
 
 ```bash
 composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectura)
+npm run check       # lo anterior + TypeScript estricto + Vitest
+npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **112 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **122 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
+- **11 pruebas** Vitest (formato, frases de narración, eventos) y **26 E2E** Playwright (escritorio + celular):
+  recorrido completo operador → escenario → celular → cierre → capítulo 2, WebSocket y respaldo por sondeo,
+  final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
 - Husky: `commit-msg` → commitlint (Conventional Commits en español) · `pre-commit` → lint-staged (Pint) + `composer check`.
 
 ## API
@@ -69,22 +83,23 @@ composer check      # Pint + PHPStan nivel 8 + Pest (unit, feature y arquitectur
 |---|---|---|---|
 | `POST` | `/api/shows` | operador | Crea la función; el capítulo 1 se escribe en la cola |
 | `GET` | `/api/shows/{id}` | público | Vista completa: capítulos, conteos, etapa (`writing`/`voting`/`finished`) |
-| `GET` | `/api/shows/{id}/events?after=N` | público | Bitácora de hechos para ponerse al día |
+| `GET` | `/api/shows/{id}/events?after=N` | público | Bitácora de hechos para ponerse al día (la vista trae `lastSequence`) |
+| `GET` | `/api/votes/{paymentRequestId}` | público | Estado del voto del celular (`paid` para notificaciones) |
 | `POST` | `/api/chapters/{id}/votes` | público | Emite el cobro: `{"option":"a","channel":"qr"}` o `{"channel":"push","phone":"55…"}` |
 | `POST` | `/api/chapters/{id}/close` | operador | Cierra la votación a mano |
 | `POST` | `/api/shows/{id}/advance` | operador | Red de seguridad: pide escribir el siguiente capítulo (idempotente) |
 | `POST` | `/api/operator/reconcile` | operador | «Conciliar ahora» contra Pey |
 | `GET` | `/api/operator/webhooks` | operador | Panel «Notificaciones del banco» |
 | `POST` | `/webhooks/pey` | Pey | Webhook firmado (Standard Webhooks) |
-| `POST` | `/api/simulator/payments` | público (solo simulador) | «Paga» un cobro emitido; `deliveries` 0 = webhook perdido, >1 = duplicados |
+| `POST` | `/api/simulator/payments` | público (solo simulador) | «Paga» un cobro: `ref` o `paymentRequestId`; `deliveries` 0 = webhook perdido, >1 = duplicados |
 
 ## Roadmap por iteraciones
 
 1. ✅ **Núcleo** — dominio + casos de uso (arquitectura limpia), Pey QR/notificación/confirmación, simulador,
    idempotencia en 3 capas, conciliación, narrador Claude + respaldo en cola, cierre por meta/tiempo/mano, demo de consola, ADR 0001–0006.
-2. **Escenario accesible** — React en Vite: pantalla grande (`/f/{id}`) con QR por opción, conteo en vivo,
+2. ✅ **Escenario accesible** — React en Vite: pantalla grande (`/f/{id}`) con QR por opción, conteo en vivo,
    narración por voz con subtítulos; voto desde el celular (`/v/{id}`); panel de operador. Reverb (WebSockets) +
-   bitácora como respaldo. Playwright + axe.
+   bitácora como respaldo. Playwright + axe. ADR 0007–0008.
 3. **Capas del reto** — 12 *Mural colectivo* (cada capítulo se ilustra y el mural crece) y 13 *Música que responde
    al dinero* (Web Audio: tempo e instrumentos según la opción líder y lo recaudado). Evals del narrador.
 4. **Infra y ensayo** — Docker (FrankenPHP + cola + scheduler + Reverb), despliegue en nitro-lab con túnel de

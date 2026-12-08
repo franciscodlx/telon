@@ -17,6 +17,7 @@ Route::get('/shows/{showId}/events', [ShowController::class, 'events'])->name('s
 Route::post('/chapters/{chapterId}/votes', [VoteController::class, 'store'])
     ->middleware('throttle:votes')
     ->name('chapters.votes.store');
+Route::get('/votes/{paymentRequestId}', [VoteController::class, 'show'])->name('votes.show');
 Route::post('/simulator/payments', [SimulatorController::class, 'pay'])
     ->middleware('throttle:votes')
     ->name('simulator.pay');

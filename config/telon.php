@@ -34,4 +34,16 @@ return [
         'effort' => env('STORY_EFFORT', 'low'),
         'timeout_seconds' => (float) env('STORY_TIMEOUT_SECONDS', 25),
     ],
+
+    // Límite de cobros que un mismo IP puede pedir por minuto (en un foro muchos celulares comparten red).
+    'vote_rate_per_minute' => (int) env('TELON_VOTE_RATE_PER_MINUTE', 60),
+
+    // A dónde se conecta el NAVEGADOR para recibir eventos en vivo (Reverb). Si BROADCAST_CONNECTION
+    // no es reverb, las pantallas sondean /api/shows/{id}/events.
+    'realtime' => [
+        'key' => env('REVERB_APP_KEY'),
+        'host' => env('REVERB_PUBLIC_HOST', env('REVERB_HOST', 'localhost')),
+        'port' => (int) env('REVERB_PUBLIC_PORT', env('REVERB_PORT', 443)),
+        'scheme' => env('REVERB_PUBLIC_SCHEME', env('REVERB_SCHEME', 'https')),
+    ],
 ];
