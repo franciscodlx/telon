@@ -8,7 +8,7 @@ DB="$PWD/database/e2e.sqlite"
 export APP_ENV=e2e APP_DEBUG=false LOG_LEVEL=warning APP_URL="http://127.0.0.1:7279"
 export DB_CONNECTION=sqlite DB_DATABASE="$DB" QUEUE_CONNECTION=sync CACHE_STORE=database SESSION_DRIVER=array
 export PEY_MODE=simulator PEY_API_KEY= PEY_WEBHOOK_SECRET= STORY_WRITER=scripted ANTHROPIC_API_KEY= MODEL_API_KEY=
-export WISH_MODERATOR=scripted ILLUSTRATOR=scripted ILLUSTRATIONS_PATH="$PWD/storage/framework/testing/e2e-illustrations"
+export TELON_PUSH_PER_PHONE=1000 WISH_MODERATOR=scripted ILLUSTRATOR=scripted ILLUSTRATIONS_PATH="$PWD/storage/framework/testing/e2e-illustrations"
 export ADMIN_TOKEN="e2e-token-telon-123456" TELON_VOTE_RATE_PER_MINUTE=10000
 export BROADCAST_CONNECTION=reverb REVERB_APP_ID=telon-e2e REVERB_APP_KEY=telon-e2e-key REVERB_APP_SECRET=telon-e2e-secret
 export REVERB_HOST=127.0.0.1 REVERB_PORT=7278 REVERB_SCHEME=http

@@ -77,7 +77,7 @@ deploy/load/run.sh  # carga con k6 sobre la imagen de producción (simulador) + 
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **221 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **225 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
 - **29 pruebas** Vitest (formato, narración, eventos, mural, reglas de música, regreso del pago) y **50 E2E** Playwright (escritorio +
@@ -136,7 +136,10 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 9. ✅ **Los números de la función** — la función mide y muestra sus propios números (`/api/shows/{id}/stats`):
    pagos por canal, avisos repetidos del banco bloqueados, 0 contados dos veces, segundos del banco a la pantalla
    (mediana y p95) y encargos cumplidos; en vivo en el operador y como créditos al final. ADR 0018.
+10. ✅ **Seguridad antes de abrir** — modelo de amenazas ([`docs/SEGURIDAD.md`](docs/SEGURIDAD.md)), CORS solo para la
+   propia app, máximo de cobros al mismo celular, límite de encargos y de intentos del token de operador, tope de
+   tamaño en webhooks; dependencias auditadas e historial sin secretos. ADR 0019.
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 
-Documentación: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · decisiones en [`docs/adr/`](docs/adr/).
+Documentación: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md) · decisiones en [`docs/adr/`](docs/adr/).

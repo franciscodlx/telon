@@ -44,7 +44,7 @@
 
 ## Números para el jurado
 
-- 221 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 29 Vitest, 50 Playwright con
+- 225 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 29 Vitest, 50 Playwright con
   axe en claro/oscuro, escritorio/celular.
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.
