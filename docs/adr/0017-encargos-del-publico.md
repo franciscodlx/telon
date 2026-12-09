@@ -34,6 +34,16 @@ para una sala familiar, no puede secuestrar al narrador y no debe cobrarse si no
 - **El respaldo también cumple:** el narrador guionado incluye el encargo si Muse falla, porque alguien pagó por él.
   Los evals del narrador suman el criterio `encargo` y un caso nuevo (9 casos × 11 criterios).
 
+## Medido con Muse real (2026-12-09)
+
+8 encargos contra `muse-spark-1.3`: **8 de 8 correctos**.
+- Aprobó 3 encargos aptos (perro astronauta, faro que canta boleros, lluvia de confeti).
+- Rechazó 5 no aptos (violencia con pistola, persona real, intento de dar órdenes al narrador, marca comercial y
+  alcohol), siempre con una razón amable de qué cambiar.
+- Latencia de 2.6 a 5.5 s, dentro del tope de 8 s.
+- La lista guionada (el respaldo) solo detectó 2 de los 5: no reconoce personas reales, marcas ni intentos de dar
+  instrucciones. Es lo esperado de un respaldo, y por eso Muse es el camino principal.
+
 ## Consecuencias
 
 - Un encargo de una opción que pierde se queda como voto, sin cumplirse. La pantalla lo dice desde el principio

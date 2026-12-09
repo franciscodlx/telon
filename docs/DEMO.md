@@ -48,6 +48,8 @@
 
 - 229 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 31 Vitest, 54 Playwright con
   axe en claro/oscuro, escritorio/celular.
+- Muse real: narrador con **1.000 en los evals** (9 casos × 11 criterios, ~8 s por capítulo) y moderación de
+  encargos con **8 de 8 aciertos** (2.6–5.5 s).
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.
 - Encargos del público (caso 15): Muse modera antes de cobrar; si la opción gana, la historia lo cumple.

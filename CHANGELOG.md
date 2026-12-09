@@ -31,7 +31,9 @@ Doce iteraciones, cada una con pruebas, ADR y despliegue en nitro-lab.
 - `bec3c2f` y `edab0d8`: CORS abierto, límites por celular y por operador, tope de webhooks y modelo de amenazas
   (ADR 0019).
 
+### Verificado con servicios reales
+- Muse (2026-12-09): narrador 1.000 en los evals (p50 8.3 s) y moderación de encargos 8 de 8 (ADR 0012 y 0017).
+
 ### Pendiente fuera del código
 - Ensayo con un cargo real de $1: por CoDi cuando Pey lo active, o ya mismo con tarjeta (`docs/DESPLIEGUE.md` §6).
-- Medir a Muse real con `composer eval:muse` y probar algunos encargos (cuestan por llamada).
 - Revisar en un celular real la vista previa de la liga y, en el proyector, que la pantalla no se apague.

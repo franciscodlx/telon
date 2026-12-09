@@ -24,3 +24,12 @@ contrato y la misma `MODEL_API_KEY`. Para la demo conviene un solo proveedor, co
 
 - Sin `MODEL_API_KEY`, el preflight solo avisa y escribe el guion (no truena la función).
 - Muse Image podría ilustrar cada panel del mural en el futuro (ADR 0009), con el mismo cliente.
+
+## Medido con Muse real (2026-12-09)
+
+`composer eval:muse` sobre los 9 casos de `evals/narrator.jsonl`:
+- **promedio 1.000** (gate ≥ 0.9), con los 11 criterios cumplidos en todos los casos y sin usar el respaldo;
+- **latencia de 8.3 s en la mediana y 10.6 s en el p95** (máximo 13 s), dentro del timeout de 25 s;
+- en el caso con encargo, Muse lo integró (título «El muelle de los susurros», con el perro en las opciones).
+
+La pantalla muestra «Muse está escribiendo…» mientras tanto: la espera es parte del momento.
