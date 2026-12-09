@@ -9,10 +9,12 @@
 - [ ] Ensayo de $1 hecho hoy (`docs/DESPLIEGUE.md` §6) y en Webhook Logs de Pey: `200 applied`.
 - [ ] Función de la demo creada: 3 capítulos, voto de **$10** (o $1 si la sala es de jueces), **sin tiempo** (cierras tú)
       o meta de $50. Que Muse ya haya escrito el capítulo 1 y su ilustración.
-- [ ] Proyector a 1920×1080 con `/f/{id}` a pantalla completa (F11). Audio del proyector conectado.
-- [ ] En el escenario: **Activar narración** y **Activar música** (necesitan un clic en esa pantalla).
+- [ ] Proyector a 1920×1080 con `/f/{id}` en **Pantalla completa** (botón o tecla `F`). La pantalla ya no se apaga
+      sola (Wake Lock); si el navegador no lo soporta, desactiva el ahorro de energía. Audio del proyector conectado.
+- [ ] En el escenario: **Activar narración** y **Activar música** (un clic, o las teclas `N` y `M`).
 - [ ] Laptop del operador con `/operador?funcion={id}` y el token cargado. Celular propio con la app del banco.
 - [ ] Hotspot del celular listo como internet de respaldo.
+- [ ] Comparte la liga `/v/{id}` en un chat de prueba: debe verse con título, premisa e ilustración.
 
 ## El guion
 
@@ -44,7 +46,7 @@
 
 ## Números para el jurado
 
-- 225 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 29 Vitest, 50 Playwright con
+- 229 pruebas Pest (dominio, webhooks con el vector oficial, idempotencia, arquitectura), 31 Vitest, 54 Playwright con
   axe en claro/oscuro, escritorio/celular.
 - Carga (`deploy/load/run.sh`, imagen de producción): **1,051 pagos en 30 s** con avisos duplicados y 400 pantallas
   sondeando: 0 errores, p95 de lectura 220 ms, `telon:audit` sin un solo pago perdido ni contado dos veces.

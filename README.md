@@ -77,10 +77,10 @@ deploy/load/run.sh  # carga con k6 sobre la imagen de producción (simulador) + 
 npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base propia), con axe
 ```
 
-- **225 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
+- **229 pruebas** Pest: dominio, firma Standard Webhooks (con el vector oficial), contrato de Pey (`Http::fake`),
   Muse y Claude con transporte simulado, flujo completo webhook → voto → capítulo, duplicados, webhook perdido + conciliación,
   pagos tardíos, y **reglas de arquitectura** (el dominio es PHP puro, la aplicación solo conoce al dominio).
-- **29 pruebas** Vitest (formato, narración, eventos, mural, reglas de música, regreso del pago) y **50 E2E** Playwright (escritorio +
+- **31 pruebas** Vitest (formato, narración, eventos, mural, reglas de música, regreso del pago) y **54 E2E** Playwright (escritorio +
   celular): recorrido completo operador → escenario → celular → cierre → capítulo 2, voto con tarjeta, encargos, WebSocket y respaldo por
   sondeo, mural en vivo, música, final, teclado, y **axe WCAG 2.2 AA en modo claro y oscuro**.
 - **Evals del narrador** (`evals/narrator.jsonl`, 9 casos × 11 criterios, incluye cumplir el encargo, gate ≥ 0.9; ADR 0011).
@@ -139,6 +139,9 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 10. ✅ **Seguridad antes de abrir** — modelo de amenazas ([`docs/SEGURIDAD.md`](docs/SEGURIDAD.md)), CORS solo para la
    propia app, máximo de cobros al mismo celular, límite de encargos y de intentos del token de operador, tope de
    tamaño en webhooks; dependencias auditadas e historial sin secretos. ADR 0019.
+11. ✅ **Listo para la sala** — ligas con vista previa (Open Graph: título, premisa e ilustración) para compartir en
+   WhatsApp y redes; pantalla grande para el proyector: pantalla completa, Wake Lock, cursor oculto y atajos
+   `F`/`M`/`N` que se pueden apagar (WCAG 2.1.4). ADR 0020.
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 

@@ -16,6 +16,7 @@ import { useShowLive } from '../lib/live';
 import { optionIdentity } from '../lib/options';
 import type { Mood } from '../lib/music';
 import { useNarrator } from '../lib/speech';
+import { usePresenter } from '../lib/presenter';
 import { useMusic } from '../lib/use-music';
 
 interface Cheer {
@@ -72,8 +73,23 @@ export function Stage({ showId }: { showId: string }) {
     }
   }, [chapter, narrator]);
 
+  const presenter = usePresenter({ music: music.toggle, narration: narrator.toggle });
+
   const controls = (
-    <div className="stage-controls" role="group" aria-label="Sonido">
+    <div className="stage-controls" role="group" aria-label="Controles de la pantalla">
+      {presenter.canFullscreen && (
+        <button type="button" className="ghost" aria-pressed={presenter.fullscreen} onClick={presenter.toggleFullscreen}>
+          {presenter.fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+        </button>
+      )}
+      <button type="button" className="ghost" aria-pressed={presenter.shortcuts} onClick={presenter.toggleShortcuts}>
+        {presenter.shortcuts ? 'Atajos de teclado: activados' : 'Atajos de teclado: desactivados'}
+      </button>
+      {presenter.shortcuts && (
+        <p className="hint shortcuts-help">
+          <kbd>F</kbd> pantalla completa · <kbd>M</kbd> música · <kbd>N</kbd> narración
+        </p>
+      )}
       {narrator.available && (
         <button type="button" className="ghost" aria-pressed={narrator.enabled} onClick={narrator.toggle}>
           {narrator.enabled ? 'Narración: activa' : 'Activar narración'}

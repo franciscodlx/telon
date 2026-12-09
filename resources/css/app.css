@@ -1123,3 +1123,17 @@ td {
   margin: 0.2rem 0 0;
   font-weight: 700;
 }
+
+/* ---------- Pantalla grande en el proyector (ADR 0020) ---------- */
+body.idle-cursor,
+body.idle-cursor * {
+  cursor: none;
+}
+
+.shortcuts-help kbd {
+  font: inherit;
+  font-weight: 700;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+}
