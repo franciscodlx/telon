@@ -142,6 +142,9 @@ npm run e2e         # Playwright contra la app real + Reverb (puerto 7279, base 
 11. ✅ **Listo para la sala** — ligas con vista previa (Open Graph: título, premisa e ilustración) para compartir en
    WhatsApp y redes; pantalla grande para el proyector: pantalla completa, Wake Lock, cursor oculto y atajos
    `F`/`M`/`N` que se pueden apagar (WCAG 2.1.4). ADR 0020.
+12. ✅ **Cierre** — CI del hub instalado, arquitectura y [`CHANGELOG.md`](CHANGELOG.md) al día (versión 1.0.0).
+   Lo que falta ya no es código: ensayo con dinero real, medir a Muse real y revisar en dispositivos reales
+   (ver «Pendiente fuera del código» en el changelog).
 
 Puertos reservados: 7270 (app; en producción también el WebSocket en `/app/*`), 7271 (Vite), 7272 (Reverb local), 7278–7279 (E2E).
 
